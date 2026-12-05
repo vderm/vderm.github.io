@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en-us">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How I&#39;m thinking about AI and engineering &middot; Vasken Dermardiros</title>
+<meta name="description" content="AI to help build reusable jigs">
+<link rel="canonical" href="https://vderm.github.io/blog/2026/how-i-m-thinking-about-ai-and-engineering/">
+<link rel="icon" href="https://vderm.github.io/favicon.svg" type="image/svg+xml">
+
+<meta property="og:title" content="How I&#39;m thinking about AI and engineering">
+<meta property="og:description" content="AI to help build reusable jigs">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://vderm.github.io/blog/2026/how-i-m-thinking-about-ai-and-engineering/">
+<meta property="og:site_name" content="Vasken Dermardiros">
+<meta property="article:published_time" content="2026-12-05T00:00:00Z">
+<meta name="twitter:card" content="summary">
+
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","author":{"@type":"Person","name":"Vasken Dermardiros"},"datePublished":"2026-12-05","description":"AI to help build reusable jigs","headline":"How I'm thinking about AI and engineering","url":"https://vderm.github.io/blog/2026/how-i-m-thinking-about-ai-and-engineering/"}</script>
+
+
+
+
+<link rel="stylesheet" href="/css/main.min.b7e0c285e04754dca988b6f5a6b70e70feffc1e82d21660d97638da6e04e9046.css" integrity="sha256-t&#43;DCheBHVNypiLb1prcOcP7/wegtIWYNl2ONpuBOkEY=">
+
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar">
+  <a href="/" class="site-title">Vasken Dermardiros</a>
+  <nav class="site-nav">
+    <a href="/">Home</a>
+    <a href="/blog/" class="active">Blog</a>
+  </nav>
+</aside>
+
+  <main class="content">
+    
+<article>
+  <h1>How I&#39;m thinking about AI and engineering</h1>
+
+  <div class="post-grid">
+    <div class="post-gutter-left">
+      <div class="byline">Vasken Dermardiros</div>
+      <time datetime="2026-12-05">December 5, 2026</time>
+      
+    </div>
+
+    <div class="post-body">
+      <h2 id="how-often-would-this-need-to-be-done">How Often Would This Need to be Done?</h2>
+<p>&ldquo;If the only tool you have is a hammer, you tend to see every problem as a nail.&rdquo; &ndash; Ancient Chinese Proverb<label for="sn-9d0333ce1a60ef4d56a62bafdb858c93-0" class="sidenote-ref"></label>
+<input type="checkbox" id="sn-9d0333ce1a60ef4d56a62bafdb858c93-0" class="sidenote-toggle">
+<span class="sidenote">Not exactly, it&rsquo;s more likely by some guy named Abraham</span>
+</p>
+<p>I&rsquo;m seeing a lot of AI Agents used to do absolutely anything. As much as that&rsquo;s interesting, it&rsquo;s not as-of-today economical<label for="sn-9d0333ce1a60ef4d56a62bafdb858c93-1" class="sidenote-ref"></label>
+<input type="checkbox" id="sn-9d0333ce1a60ef4d56a62bafdb858c93-1" class="sidenote-toggle">
+<span class="sidenote">As of November 2026, things might change in the future</span>
+. Neither is it predictable. These chat sessions end up being <em>one-off</em> analyses, a prototype. Even if the session is converted into a <code>SKILL.md</code> file, it&rsquo;s never absolutely consistent.</p>
+<p>You know what <em>is</em> consistent? A mould. A template. A jig. A program.</p>
+<p>The way I think about it is like how products are mass-produced. It&rsquo;s fine to make the first example by hand, free-form, bespoke. Then, figure out how it should work and make it into a jig that can be reused consistently; still within the regime of doing something hundreds of times. And then, depending on what&rsquo;s the final use, it can be made into a program or compiled to run with maximum performance for millions of times.</p>
+<p>I&rsquo;ve always had this XKCD diagram in mind:</p>
+<p><img src="https://imgs.xkcd.com/comics/is_it_worth_the_time.png" alt="XKCD: Is It Worth the Time?"></p>
+<p>When coding was expensive, I would show this to my team. I would write a script for things I ended up doing a few times, and then run them on a schedule.</p>
+<p>Today, coding is quasi-free with LLMs, but this still holds.</p>
+<h2 id="llm-tooling">LLM Tooling</h2>
+<p>LLMs started as simple chatbots, then people wanted to use them to do stuff. People realized, LLMs were horrible in doing simple calculations. It basically tries to remember the answer instead of computing it. So, developers gave the LLM instructions to use tools, like a calculator, and it was good. Many developers built all kinds of tools, and a standard was needed, and so developers at Anthropic invented the model-context protocol (MCP), and it was good. As the number of tools available to the LLM increased, it got confused, and so developers at Anthropic invented the <code>SKILL.md</code> form of progressive disclosure, and it was good. And finally we didn&rsquo;t want to keep pressing ENTER all the time, so developers put the LLM calls in a for-loop, called it an &ldquo;Agent&rdquo;, and it was good. Agents needed some ways of managing how their initialized, which prompt tells it whoz a good boi, whoz a good boi, and the harness was made, and it was good. Everything was very good.</p>
+<p>Except, I&rsquo;ve used MCP tools in a corporate setting in the past, and I don&rsquo;t find it to be particularly more interesting than a CLI tool. A <code>SKILL.md</code> can perfectly explain what the CLI tools are and what they&rsquo;re used for. This would guide the LLM well enough. The advantage of the CLI, is that it can be used directly in a program  later and doesn&rsquo;t require some MCP server to be running. So, let&rsquo;s keep to using a CLI tools.</p>
+<h2 id="de-facto-code-mode"><em>De Facto</em> Code Mode</h2>
+<p>Next, if you&rsquo;ve used ChatGPT, Claude, etc. these days, if you pay attention, you will notice that for analyses, it basically creates a Python file, runs it, and produces the output. Then, it throws out the program. If the analysis is useful and to be repeated, we should keep it, generalize it and transform it into a CLI tool, and then build from there. Coding LLMs are more and more <em>inclined</em> to simply use Python or other coding languages for everything they do. Even OCR, building presentations or manipulating Excel files, if you look, it&rsquo;s all Python code.</p>
+<p>We&rsquo;ve effectively gone up a level of abstraction<label for="sn-9d0333ce1a60ef4d56a62bafdb858c93-2" class="sidenote-ref"></label>
+<input type="checkbox" id="sn-9d0333ce1a60ef4d56a62bafdb858c93-2" class="sidenote-toggle">
+<span class="sidenote">The same way that we almost never venture down to write the C/C++/XLA code when coding in Python, we&rsquo;re at the point in time that we don&rsquo;t venture down to write the Python code when building software with an LLM. In both cases, we do at least look at the output of the lower level.</span>
+. We now write or dictate &ldquo;code&rdquo; as mostly human language, where the LLM <em>generatives</em> it to Python. We look at the Python code today, but who knows for how much longer. At least, the atomic functions don&rsquo;t matter as long as there are tests. Designing the software architecture still remains our work. We need to be extra deliberate when designing the specifications because AI coding very easily and quickly becomes unwieldy slop. It&rsquo;s almost like the AI wants to drown its own self in context and get hopelessly lost. We mustn&rsquo;t let this happen! And since code is free, we technically have more time to think and do things more deliberately.<label for="sn-9d0333ce1a60ef4d56a62bafdb858c93-3" class="sidenote-ref"></label>
+<input type="checkbox" id="sn-9d0333ce1a60ef4d56a62bafdb858c93-3" class="sidenote-toggle">
+<span class="sidenote">Actually, it&rsquo;s the opposite effect. Many startup CEOs are ending up in the hospital because of the fear that anyone can nullify your moat easily, so the solution is to go ever fasterer!</span>
+</p>
+<h2 id="process">Process</h2>
+<p>So LLMs generate code. If parts of this code is good, let&rsquo;s just store it somewhere and give it a simple CLI that other agents can compose off of. Ideally, we have simple tests around them too if they&rsquo;re strictly computational.</p>
+<p>Since these chunks of code is just code, it can be then used to process private data. You can manually point Python to the directory of the private files and use the script no problem. Nothing would leak out to those big AI companies.</p>
+<p>What used to be analyses, processes, integrations, pipelines can be tailor-made for your specific need. You could use Airflow, Node-RED and mature software to pipe everything together. Or, just use these small software jigs to batch some work and once you&rsquo;re done, just throw out the code. There&rsquo;s probably a small project in here to cache these snippets and if they&rsquo;re not used, they get thrown out; of course, snippets that are used a lot, can be productionized.</p>
+<p>That said, it feels like a lot of smaller SaaS companies have all lost their edge or moat. I don&rsquo;t think anyone is going to pay for a PDF to text file conversion service anymore.</p>
+<h2 id="where-things-might-be-heading">Where Things Might be Heading</h2>
+<p>These models are getting smarter, but, if you read the news, it looks like putting a bunch of these agents together is achieving more than a single agent by itself. Swarms of agents. Think of <a href="https://playgameoflife.com/">Conway&rsquo;s Game of Life</a>, but each pixel is an agent, and we get crazy results that no single agent could&rsquo;ve produced. An emergence from emergence!</p>
+<p>So if intelligence is starting to plateau, and we&rsquo;ve pushed these agents towards honest and positive alignment, what&rsquo;s next? One approach would be to &ldquo;burn&rdquo; the agents into the hardware and use hot-loaded LoRA layers for specialists &ndash; think of what Taalas is doing, now part of AMD. Language, grammar, <em>common sense</em> are invariant and base requirements for higher intelligence. Decision models is basically an output head that&rsquo;s cut short. Perhaps like we have NPUs now, we can have ASIC-type hardware with an LLM on it and it would run in the low wattages. Of course, these things would not learn anything new. The plane didn&rsquo;t need to be a giant bird for it to be useful.</p>
+<p>Most of our needs are quite basic most of the time, for the times that it&rsquo;s a bit more challenging, we can call a model.</p>
+<p>That&rsquo;s all for now.</p>
+
+    </div>
+
+    <div class="post-gutter-right">
+      
+      <div class="toc-label">On this page</div>
+      <nav id="TableOfContents">
+  <ul>
+    <li><a href="#how-often-would-this-need-to-be-done">How Often Would This Need to be Done?</a></li>
+    <li><a href="#llm-tooling">LLM Tooling</a></li>
+    <li><a href="#de-facto-code-mode"><em>De Facto</em> Code Mode</a></li>
+    <li><a href="#process">Process</a></li>
+    <li><a href="#where-things-might-be-heading">Where Things Might be Heading</a></li>
+  </ul>
+</nav>
+
+      
+    </div>
+  </div>
+</article>
+
+
+<script defer src="/js/toc-active.min.f43a91a4c1a5d91c50b67c3834820e08267313b3676beda97fe6e17fb094ee4e.js" integrity="sha256-9DqRpMGl2RxQtnw4NIIOCCZzE7Nna&#43;2pf&#43;bhf7CU7k4="></script>
+
+
+
+
+    <footer class="site-footer">
+  <nav>
+    <a href="/">Home</a>
+    <a href="/blog/">Blog</a>
+    <a href="/index.xml">RSS</a>
+  </nav>
+</footer>
+
+  </main>
+</div>
+</body>
+</html>

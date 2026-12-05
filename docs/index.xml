@@ -10,9 +10,16 @@
 		
 		
 		
-			<lastBuildDate>Thu, 01 Oct 2026 00:00:00 +0000</lastBuildDate>
+			<lastBuildDate>Sat, 05 Dec 2026 00:00:00 +0000</lastBuildDate>
 		
 			<atom:link href="https://vderm.github.io/index.xml" rel="self" type="application/rss+xml" />
+			<item>
+				<title>How I&#39;m thinking about AI and engineering</title>
+				<link>https://vderm.github.io/blog/2026/how-i-m-thinking-about-ai-and-engineering/</link>
+				<pubDate>Sat, 05 Dec 2026 00:00:00 +0000</pubDate>
+				<guid>https://vderm.github.io/blog/2026/how-i-m-thinking-about-ai-and-engineering/</guid>
+				<description>&lt;h2 id=&#34;how-often-would-this-need-to-be-done&#34;&gt;How Often Would This Need to be Done?&lt;/h2&gt;&#xA;&lt;p&gt;&amp;ldquo;If the only tool you have is a hammer, you tend to see every problem as a nail.&amp;rdquo; &amp;ndash; Ancient Chinese Proverb&lt;label for=&#34;sn-9d0333ce1a60ef4d56a62bafdb858c93-0&#34; class=&#34;sidenote-ref&#34;&gt;&lt;/label&gt;&#xA;&lt;input type=&#34;checkbox&#34; id=&#34;sn-9d0333ce1a60ef4d56a62bafdb858c93-0&#34; class=&#34;sidenote-toggle&#34;&gt;&#xA;&lt;span class=&#34;sidenote&#34;&gt;Not exactly, it&amp;rsquo;s more likely by some guy named Abraham&lt;/span&gt;&#xA;&lt;/p&gt;&#xA;&lt;p&gt;I&amp;rsquo;m seeing a lot of AI Agents used to do absolutely anything. As much as that&amp;rsquo;s interesting, it&amp;rsquo;s not as-of-today economical&lt;label for=&#34;sn-9d0333ce1a60ef4d56a62bafdb858c93-1&#34; class=&#34;sidenote-ref&#34;&gt;&lt;/label&gt;&#xA;&lt;input type=&#34;checkbox&#34; id=&#34;sn-9d0333ce1a60ef4d56a62bafdb858c93-1&#34; class=&#34;sidenote-toggle&#34;&gt;&#xA;&lt;span class=&#34;sidenote&#34;&gt;As of November 2026, things might change in the future&lt;/span&gt;&#xA;. Neither is it predictable. These chat sessions end up being &lt;em&gt;one-off&lt;/em&gt; analyses, a prototype. Even if the session is converted into a &lt;code&gt;SKILL.md&lt;/code&gt; file, it&amp;rsquo;s never absolutely consistent.&lt;/p&gt;</description>
+			</item>
 			<item>
 				<title>Earlier projects (2013-2017): Part 1</title>
 				<link>https://vderm.github.io/blog/2026/earlier-projects-2013-2017-part-1/</link>
