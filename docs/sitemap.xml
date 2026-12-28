@@ -2,13 +2,16 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
   xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
-    <loc>https://vderm.github.io/blog/</loc>
-    <lastmod>2026-12-05T00:00:00+00:00</lastmod>
+    <loc>https://vderm.github.io/blog/2026/automated-piping-and-ducting-a-concept/</loc>
+    <lastmod>2026-12-28T00:00:00+00:00</lastmod>
   </url><url>
-    <loc>https://vderm.github.io/blog/2026/how-i-m-thinking-about-ai-and-engineering/</loc>
-    <lastmod>2026-12-05T00:00:00+00:00</lastmod>
+    <loc>https://vderm.github.io/blog/</loc>
+    <lastmod>2026-12-28T00:00:00+00:00</lastmod>
   </url><url>
     <loc>https://vderm.github.io/</loc>
+    <lastmod>2026-12-28T00:00:00+00:00</lastmod>
+  </url><url>
+    <loc>https://vderm.github.io/blog/2026/how-i-m-thinking-about-ai-and-engineering/</loc>
     <lastmod>2026-12-05T00:00:00+00:00</lastmod>
   </url><url>
     <loc>https://vderm.github.io/tags/3d-printing/</loc>

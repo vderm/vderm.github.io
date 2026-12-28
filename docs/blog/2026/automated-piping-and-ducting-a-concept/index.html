@@ -1,0 +1,1566 @@
+<!DOCTYPE html>
+<html lang="en-us">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Automated Piping and Ducting: a Concept &middot; Vasken Dermardiros</title>
+<meta name="description" content="Vasken Dermardiros - building engineering, controls, machine learning.">
+<link rel="canonical" href="https://vderm.github.io/blog/2026/automated-piping-and-ducting-a-concept/">
+<link rel="icon" href="https://vderm.github.io/favicon.svg" type="image/svg+xml">
+
+<meta property="og:title" content="Automated Piping and Ducting: a Concept">
+<meta property="og:description" content="Vasken Dermardiros - building engineering, controls, machine learning.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://vderm.github.io/blog/2026/automated-piping-and-ducting-a-concept/">
+<meta property="og:site_name" content="Vasken Dermardiros">
+<meta property="article:published_time" content="2026-12-28T00:00:00Z">
+<meta name="twitter:card" content="summary">
+
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","author":{"@type":"Person","name":"Vasken Dermardiros"},"datePublished":"2026-12-28","description":"Vasken Dermardiros - building engineering, controls, machine learning.","headline":"Automated Piping and Ducting: a Concept","url":"https://vderm.github.io/blog/2026/automated-piping-and-ducting-a-concept/"}</script>
+
+
+
+
+<link rel="stylesheet" href="/css/main.min.dc7ae132e17a544d20c2e40df8971ac6a8d4a5a740bf1b1a44cd2642fe0af5a8.css" integrity="sha256-3HrhMuF6VE0gwuQN&#43;JcaxqjUpadAvxsaRM0mQv4K9ag=">
+
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar">
+  <a href="/" class="site-title">Vasken Dermardiros</a>
+  <nav class="site-nav">
+    <a href="/">Home</a>
+    <a href="/blog/" class="active">Blog</a>
+  </nav>
+</aside>
+
+  <main class="content">
+    
+<article>
+  <h1>Automated Piping and Ducting: a Concept</h1>
+
+  <div class="post-grid">
+    <div class="post-gutter-left">
+      <div class="byline">Vasken Dermardiros</div>
+      <time datetime="2026-12-28">December 28, 2026</time>
+      
+    </div>
+
+    <div class="post-body">
+      <h2 id="mep-consultancy-tooling">MEP Consultancy Tooling</h2>
+<p>When I was working at my first real job at an engineering consulting firm as an MEP engineer about 15 years ago now, I was building tooling to make my work more efficient, repeatable and quicker in Excel.</p>
+<p>I made tools to help predict the heating and cooling load in a space, then to estimate the amount of air required to condition each zone and automatically select equipment, then I built tools to count the plumbing fittings to then size various pipes and their associated equipment (pumps, expansion tanks, chillers, boilers, cooling towers). These tools were made in Excel, Autodesk Revit and Python. Many of these sort of approaches are now integrated into Revit, Grasshopper + Ladybug and other BIM/BEM tools.</p>
+<p>A part that I always wanted to do was to lay out the piping and ducting. Piping would be easier since they can be assumed to be lines, so we can start with that.</p>
+<h2 id="the-dummy-naive-way">The <del>Dummy</del> Naive Way</h2>
+<p>Having swallowed the AI/ML pill, one might think of training a machine learning model to place the pipes and ducts. Given a set of BIM models, we can train a model to learn where pipes should go.</p>
+<p>Well. Let&rsquo;s think about it. Most of a building is just space with nothing in it (at least when you design to size and place building services, you ignore the furniture). So, what would an ML model predict? No pipe here! No pipe there! No pipe anywhere! And it would be right 99% of the time.</p>
+<p>Not great. The whole process needs to be constrained a bit more.</p>
+<h2 id="the-smarter-way">The Smarter Way</h2>
+<p>Listen. Let&rsquo;s be clear, pipes don&rsquo;t go <em>anywhere</em> even if they can. They go inside the walls, they&rsquo;re mostly aligned in a perpendicular <em>Manhattan</em> grid, and they&rsquo;re placed so that they can be maintained, i.e., in corridors, at a decent height, consistently aligned. For drains, well, they can only go down from the fixture; it&rsquo;s gravity operated (there are also some small nuances for floor drains to avoid soap bubbles surfacing, but KISS). Vents need to be above the fixtures.</p>
+<p>Sizing pipes is also quite simple. Each fixture has a particular flow requirement, and there&rsquo;s a diversity factor since not everything runs at the same time. You would also want the system to be balanced such that your longest run or highest friction loss isn&rsquo;t a freak outlet (so that you&rsquo;re not left with a giant pump or a bunch of boosters followed by pressure reducing valves). So, ideally, we would need to calculate the pressure losses of multiple designs and pick the lowest.</p>
+<p>Thing is, it&rsquo;s actually usually quite simple to do the piping. It&rsquo;s quite more difficult in retrofitting projects since we would have to reuse what&rsquo;s already there, or there would be architectural constraints.</p>
+<p>Instead of solving the Riemann hypothesis, I spent some time with Claude to figure out this piping problem solution.</p>
+<h2 id="pipe-laying-approach">Pipe Laying Approach</h2>
+<p>Pipes are laid against walls, ceilings, in straight lines, and they go perpendicular if they need to change direction. Another field that has similar constraints is in designing printed circuit boards (PCBs). PCB traces also are mostly perpendicular to each other and in straight lines. That industry has spent a lot more effort in auto-tracing.</p>
+<h2 id="what-ive-tried-so-far">What I&rsquo;ve tried so far&hellip;</h2>
+<h3 id="tests">Tests</h3>
+<p>We have a source and a bunch of sinks (pun intended). We have to feed each sink from the source. I built a bunch of progressively-harder test cases to be able to compare various approaches.</p>
+<p>The test cases include approaches to see how pipes are placed on a Manhattan-type grid, how symmetries are handled, how strings of sinks are handled, how obstacles are avoided and if we can have simpler installations. The pictures should be self-evident.<label for="sn-a47805faba7c9759e6f4aaf643413799-0" class="sidenote-ref"></label>
+<input type="checkbox" id="sn-a47805faba7c9759e6f4aaf643413799-0" class="sidenote-toggle">
+<span class="sidenote">Click on the small &ldquo;+&rdquo; to expand the view to see the images.</span>
+</p>
+<details class="callout callout-note">
+  <summary>Basic</summary>
+  <p><img src="setup_case_001.webp" alt="1. straight pipe"></p>
+<p><img src="setup_case_002.webp" alt="2. straight diagonal pipe"></p>
+<p><img src="setup_case_003.webp" alt="3. pipe-elbow-pipe (axis-aligned)"></p>
+<p><img src="setup_case_004.webp" alt="4. pipe-elbow-pipe-elbow-pipe (axis-aligned, 3D)"></p>
+<p><img src="setup_case_005.webp" alt="5. 2 sinks, mirror split (yz-plane symmetry)"></p>
+<p><img src="setup_case_006.webp" alt="6. 2 sinks along the same path"></p>
+<p><img src="setup_case_007.webp" alt="7. 3 sinks, one per corner"></p>
+<p><img src="setup_case_008.webp" alt="8. 3 sinks, one per corner, common riser"></p>
+<p><img src="setup_case_009.webp" alt="9. 3 sinks, two along the way, one alone, common riser"></p>
+<p><img src="setup_case_010.webp" alt="10. 3 sinks, all along the way"></p>
+</details><details class="callout callout-note">
+  <summary>Obstacles</summary>
+  <p><img src="setup_case_011.webp" alt="11. 1 sink behind a wall box"></p>
+<p><img src="setup_case_012.webp" alt="12. 2 sinks behind a wall box"></p>
+<p><img src="setup_case_013.webp" alt="13. bathroom (3 fixtures), riser up through one floor slab"></p>
+</details><details class="callout callout-note">
+  <summary>Multi-Level</summary>
+  <p><img src="setup_case_014.webp" alt="14. bathroom over bathroom (6 fixtures), single riser through two slabs"></p>
+<p><img src="setup_case_015.webp" alt="15. bathroom x3 stacked (9 fixtures), single riser through three slabs"></p>
+<p><img src="setup_case_016.webp" alt="16. mirrored units sharing one riser (14 fixtures, 2 floors), extended slab"></p>
+<p><img src="setup_case_017.webp" alt="17. one bathroom, fixtures on 3 walls, pipe routes around a partition"></p>
+<p><img src="setup_case_018.webp" alt="18. corridor main, 4 units off both sides (12 fixtures), walls with sleeves"></p>
+</details><h3 id="approaches">Approaches</h3>
+<ol>
+<li><strong>Full-optimization</strong>: let the pipes be free! So routing can take any shape. Not being in a Manhattan grid is through penalizing the number of elbows used. There&rsquo;s no hard constraint or constraints through design. Obstacles are also a penalty. Use of jax and gradients to minimize the loss.
+<ul>
+<li>Result: although mathematically general, since constraints are soft, this doesn&rsquo;t find the optimal approach and doesn&rsquo;t handle stringed sinks well. It&rsquo;s impossible to force symmetries.</li>
+</ul>
+</li>
+<li><strong>Sequential A-star on a generalized Hanan grid</strong>: force the problem onto a Manhattan layout with shared trunks and use of box obstacles. This is a rectilinear Steiner tree routing approach. It&rsquo;s discrete, there are no gradients, and it can simply be enumerated.
+<ul>
+<li>Result: much faster that previous method (even without parallelization tricks) since the feasible space is greatly reduced. Still can&rsquo;t force symmetries or to have a way to maintain a &ldquo;draft&rdquo; corridor branch.</li>
+</ul>
+</li>
+<li><strong>Method 2 + corridor merge</strong>: the previous method worked alright but when we design piping, we like to do broad strokes for the corridors and do the final connections later. So this approach was to replicate that. Have a method to detect corridors, have a &ldquo;lane&rdquo; for that, and then branch from there.
+<ul>
+<li>Result: the corridors look good, but the final branch connections are just ok. For cases of the same arrangement on multiple floors, each floor can have a unique arrangement. Typically, engineers like to copy the design over since it simplifies construction.</li>
+</ul>
+</li>
+<li><strong>Bend-aware A-star</strong>: adding in more heuristics, by including the bends in the problem, can we nudge the search to simplify the final part of the delivery?
+<ul>
+<li>Result: sort of worked better. The final delivery is simpler with more straight pipes and simple tap-offs.</li>
+</ul>
+</li>
+<li><strong>Hierarchical</strong>: group sinks together and progressively split them such that the groups behave as a single aggregated sink, so piping would be basically straight and simple to feed it. Runners are designed using the Bend-aware A-star method and as we get closer to a sink, the grouping is split.
+<ul>
+<li>Result: yields a clean result and good enough for now</li>
+</ul>
+</li>
+</ol>
+<p>Shown below are the results for each method &ndash; skipping the most basic cases. Click on the subtitles to check the specific methods. The isometric view is interactive.<label for="sn-a47805faba7c9759e6f4aaf643413799-1" class="sidenote-ref"></label>
+<input type="checkbox" id="sn-a47805faba7c9759e6f4aaf643413799-1" class="sidenote-toggle">
+<span class="sidenote">Click on the small &ldquo;+&rdquo; to expand the view to see the images.</span>
+</p>
+<table>
+	<thead>
+			<tr>
+					<th>Method</th>
+					<th>collision-free cases</th>
+					<th>total time s</th>
+					<th>total length m (valid)</th>
+					<th>total fittings (valid)</th>
+					<th>worst turns/path</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Continuous (JAX, 1 manifold)</td>
+					<td>6/14</td>
+					<td>10.51</td>
+					<td>164.00</td>
+					<td>11</td>
+					<td>3</td>
+			</tr>
+			<tr>
+					<td>Stage 1 (A* draft)</td>
+					<td>14/14</td>
+					<td>7.58</td>
+					<td>323.30</td>
+					<td>127</td>
+					<td>11</td>
+			</tr>
+			<tr>
+					<td>Steiner (Stage 1+2, shipped)</td>
+					<td>14/14</td>
+					<td>7.54</td>
+					<td>323.30</td>
+					<td>125</td>
+					<td>11</td>
+			</tr>
+			<tr>
+					<td>Bend-aware A* (B)</td>
+					<td>14/14</td>
+					<td>0.89</td>
+					<td>321.10</td>
+					<td>97</td>
+					<td>8</td>
+			</tr>
+			<tr>
+					<td>Hierarchical (C)</td>
+					<td>14/14</td>
+					<td>4.15</td>
+					<td>315.00</td>
+					<td>89</td>
+					<td>5</td>
+			</tr>
+	</tbody>
+</table>
+<details class="callout callout-note">
+  <summary>Case 5: 2 sinks, mirror split (yz-plane symmetry)</summary>
+  <table>
+	<thead>
+			<tr>
+					<th>Method</th>
+					<th>time s</th>
+					<th>length m</th>
+					<th>elbows</th>
+					<th>tees</th>
+					<th>score</th>
+					<th>turns/path (mean)</th>
+					<th>turns/path (max)</th>
+					<th>z levels</th>
+					<th>horiz. tap m</th>
+					<th>% over LB</th>
+					<th>clear</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Continuous (JAX, 1 manifold)</td>
+					<td>0.62</td>
+					<td><strong>32.00</strong></td>
+					<td><strong>1</strong></td>
+					<td><strong>1</strong></td>
+					<td><strong>38.60</strong></td>
+					<td><strong>2.00</strong></td>
+					<td><strong>2</strong></td>
+					<td>2</td>
+					<td><strong>20.00</strong></td>
+					<td><strong>0.0</strong></td>
+					<td>yes</td>
+			</tr>
+			<tr>
+					<td>Stage 1 (A* draft)</td>
+					<td>0.00</td>
+					<td><strong>32.00</strong></td>
+					<td><strong>1</strong></td>
+					<td><strong>1</strong></td>
+					<td><strong>38.60</strong></td>
+					<td><strong>2.00</strong></td>
+					<td><strong>2</strong></td>
+					<td><strong>1</strong></td>
+					<td><strong>20.00</strong></td>
+					<td><strong>0.0</strong></td>
+					<td>yes</td>
+			</tr>
+			<tr>
+					<td>Steiner (Stage 1+2, shipped)</td>
+					<td>0.00</td>
+					<td><strong>32.00</strong></td>
+					<td><strong>1</strong></td>
+					<td><strong>1</strong></td>
+					<td><strong>38.60</strong></td>
+					<td><strong>2.00</strong></td>
+					<td><strong>2</strong></td>
+					<td><strong>1</strong></td>
+					<td><strong>20.00</strong></td>
+					<td><strong>0.0</strong></td>
+					<td>yes</td>
+			</tr>
+			<tr>
+					<td>Bend-aware A* (B)</td>
+					<td>0.00</td>
+					<td><strong>32.00</strong></td>
+					<td><strong>1</strong></td>
+					<td><strong>1</strong></td>
+					<td><strong>38.60</strong></td>
+					<td><strong>2.00</strong></td>
+					<td><strong>2</strong></td>
+					<td><strong>1</strong></td>
+					<td><strong>20.00</strong></td>
+					<td><strong>0.0</strong></td>
+					<td>yes</td>
+			</tr>
+			<tr>
+					<td>Hierarchical (C)</td>
+					<td><strong>0.00</strong></td>
+					<td><strong>32.00</strong></td>
+					<td><strong>1</strong></td>
+					<td><strong>1</strong></td>
+					<td><strong>38.60</strong></td>
+					<td><strong>2.00</strong></td>
+					<td><strong>2</strong></td>
+					<td><strong>1</strong></td>
+					<td><strong>20.00</strong></td>
+					<td><strong>0.0</strong></td>
+					<td>yes</td>
+			</tr>
+	</tbody>
+</table>
+<figure class="plot">
+  <iframe src="/blog/2026/automated-piping-and-ducting-a-concept/results_case_005.html" title="Case 5: routed layouts per method" loading="lazy" style="height: 520px"></iframe><figcaption>Case 5: routed layouts per method</figcaption>
+</figure>
+</details><details class="callout callout-note">
+  <summary>Case 6: 2 sinks along the same path</summary>
+  <table>
+	<thead>
+			<tr>
+					<th>Method</th>
+					<th>time s</th>
+					<th>length m</th>
+					<th>elbows</th>
+					<th>tees</th>
+					<th>score</th>
+					<th>turns/path (mean)</th>
+					<th>turns/path (max)</th>
+					<th>z levels</th>
+					<th>horiz. tap m</th>
+					<th>% over LB</th>
+					<th>clear</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Continuous (JAX, 1 manifold)</td>
+					<td>0.51</td>
+					<td><strong>23.00</strong></td>
+					<td><strong>2</strong></td>
+					<td><strong>1</strong></td>
+					<td><strong>24.20</strong></td>
+					<td>2.50</td>
+					<td>3</td>
+					<td>2</td>
+					<td><strong>1.00</strong></td>
+					<td><strong>0.0</strong></td>
+					<td>yes</td>
+			</tr>
+			<tr>
+					<td>Stage 1 (A* draft)</td>
+					<td>0.00</td>
+					<td><strong>23.00</strong></td>
+					<td><strong>2</strong></td>
+					<td><strong>1</strong></td>
+					<td>27.20</td>
+					<td><strong>2.00</strong></td>
+					<td><strong>2</strong></td>
+					<td><strong>1</strong></td>
+					<td>11.00</td>
+					<td><strong>0.0</strong></td>
+					<td>yes</td>
+			</tr>
+			<tr>
+					<td>Steiner (Stage 1+2, shipped)</td>
+					<td>0.00</td>
+					<td><strong>23.00</strong></td>
+					<td><strong>2</strong></td>
+					<td><strong>1</strong></td>
+					<td>27.20</td>
+					<td><strong>2.00</strong></td>
+					<td><strong>2</strong></td>
+					<td><strong>1</strong></td>
+					<td>11.00</td>
+					<td><strong>0.0</strong></td>
+					<td>yes</td>
+			</tr>
+			<tr>
+					<td>Bend-aware A* (B)</td>
+					<td>0.00</td>
+					<td><strong>23.00</strong></td>
+					<td><strong>2</strong></td>
+					<td><strong>1</strong></td>
+					<td>27.20</td>
+					<td><strong>2.00</strong></td>
+					<td><strong>2</strong></td>
+					<td><strong>1</strong></td>
+					<td>11.00</td>
+					<td><strong>0.0</strong></td>
+					<td>yes</td>
+			</tr>
+			<tr>
+					<td>Hierarchical (C)</td>
+					<td><strong>0.00</strong></td>
+					<td><strong>23.00</strong></td>
+					<td><strong>2</strong></td>
+					<td><strong>1</strong></td>
+					<td>27.20</td>
+					<td><strong>2.00</strong></td>
+					<td><strong>2</strong></td>
+					<td><strong>1</strong></td>
+					<td>11.00</td>
+					<td><strong>0.0</strong></td>
+					<td>yes</td>
+			</tr>
+	</tbody>
+</table>
+<figure class="plot">
+  <iframe src="/blog/2026/automated-piping-and-ducting-a-concept/results_case_006.html" title="Case 6: routed layouts per method" loading="lazy" style="height: 520px"></iframe><figcaption>Case 6: routed layouts per method</figcaption>
+</figure>
+</details><details class="callout callout-note">
+  <summary>Case 7: 3 sinks, one per corner</summary>
+  <table>
+	<thead>
+			<tr>
+					<th>Method</th>
+					<th>time s</th>
+					<th>length m</th>
+					<th>elbows</th>
+					<th>tees</th>
+					<th>score</th>
+					<th>turns/path (mean)</th>
+					<th>turns/path (max)</th>
+					<th>z levels</th>
+					<th>horiz. tap m</th>
+					<th>% over LB</th>
+					<th>clear</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Continuous (JAX, 1 manifold)</td>
+					<td>0.55</td>
+					<td><strong>30.00</strong></td>
+					<td><strong>0</strong></td>
+					<td><strong>1</strong></td>
+					<td><strong>39.30</strong></td>
+					<td><strong>0.00</strong></td>
+					<td><strong>0</strong></td>
+					<td><strong>1</strong></td>
+					<td><strong>30.00</strong></td>
+					<td><strong>0.0</strong></td>
+					<td>yes</td>
+			</tr>
+			<tr>
+					<td>Stage 1 (A* draft)</td>
+					<td>0.00</td>
+					<td><strong>30.00</strong></td>
+					<td><strong>0</strong></td>
+					<td><strong>1</strong></td>
+					<td><strong>39.30</strong></td>
+					<td><strong>0.00</strong></td>
+					<td><strong>0</strong></td>
+					<td><strong>1</strong></td>
+					<td><strong>30.00</strong></td>
+					<td><strong>0.0</strong></td>
+					<td>yes</td>
+			</tr>
+			<tr>
+					<td>Steiner (Stage 1+2, shipped)</td>
+					<td>0.00</td>
+					<td><strong>30.00</strong></td>
+					<td><strong>0</strong></td>
+					<td><strong>1</strong></td>
+					<td><strong>39.30</strong></td>
+					<td><strong>0.00</strong></td>
+					<td><strong>0</strong></td>
+					<td><strong>1</strong></td>
+					<td><strong>30.00</strong></td>
+					<td><strong>0.0</strong></td>
+					<td>yes</td>
+			</tr>
+			<tr>
+					<td>Bend-aware A* (B)</td>
+					<td>0.00</td>
+					<td><strong>30.00</strong></td>
+					<td><strong>0</strong></td>
+					<td><strong>1</strong></td>
+					<td><strong>39.30</strong></td>
+					<td><strong>0.00</strong></td>
+					<td><strong>0</strong></td>
+					<td><strong>1</strong></td>
+					<td><strong>30.00</strong></td>
+					<td><strong>0.0</strong></td>
+					<td>yes</td>
+			</tr>
+			<tr>
+					<td>Hierarchical (C)</td>
+					<td><strong>0.00</strong></td>
+					<td><strong>30.00</strong></td>
+					<td><strong>0</strong></td>
+					<td><strong>1</strong></td>
+					<td><strong>39.30</strong></td>
+					<td><strong>0.00</strong></td>
+					<td><strong>0</strong></td>
+					<td><strong>1</strong></td>
+					<td><strong>30.00</strong></td>
+					<td><strong>0.0</strong></td>
+					<td>yes</td>
+			</tr>
+	</tbody>
+</table>
+<figure class="plot">
+  <iframe src="/blog/2026/automated-piping-and-ducting-a-concept/results_case_007.html" title="Case 7: routed layouts per method" loading="lazy" style="height: 520px"></iframe><figcaption>Case 7: routed layouts per method</figcaption>
+</figure>
+</details><details class="callout callout-note">
+  <summary>Case 8: 3 sinks, one per corner, common riser</summary>
+  <table>
+	<thead>
+			<tr>
+					<th>Method</th>
+					<th>time s</th>
+					<th>length m</th>
+					<th>elbows</th>
+					<th>tees</th>
+					<th>score</th>
+					<th>turns/path (mean)</th>
+					<th>turns/path (max)</th>
+					<th>z levels</th>
+					<th>horiz. tap m</th>
+					<th>% over LB</th>
+					<th>clear</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Continuous (JAX, 1 manifold)</td>
+					<td>0.60</td>
+					<td><strong>33.00</strong></td>
+					<td><strong>0</strong></td>
+					<td><strong>1</strong></td>
+					<td><strong>42.30</strong></td>
+					<td><strong>1.00</strong></td>
+					<td><strong>1</strong></td>
+					<td><strong>1</strong></td>
+					<td><strong>30.00</strong></td>
+					<td><strong>0.0</strong></td>
+					<td>yes</td>
+			</tr>
+			<tr>
+					<td>Stage 1 (A* draft)</td>
+					<td>0.00</td>
+					<td><strong>33.00</strong></td>
+					<td><strong>0</strong></td>
+					<td><strong>1</strong></td>
+					<td><strong>42.30</strong></td>
+					<td><strong>1.00</strong></td>
+					<td><strong>1</strong></td>
+					<td><strong>1</strong></td>
+					<td><strong>30.00</strong></td>
+					<td><strong>0.0</strong></td>
+					<td>yes</td>
+			</tr>
+			<tr>
+					<td>Steiner (Stage 1+2, shipped)</td>
+					<td>0.00</td>
+					<td><strong>33.00</strong></td>
+					<td><strong>0</strong></td>
+					<td><strong>1</strong></td>
+					<td><strong>42.30</strong></td>
+					<td><strong>1.00</strong></td>
+					<td><strong>1</strong></td>
+					<td><strong>1</strong></td>
+					<td><strong>30.00</strong></td>
+					<td><strong>0.0</strong></td>
+					<td>yes</td>
+			</tr>
+			<tr>
+					<td>Bend-aware A* (B)</td>
+					<td>0.00</td>
+					<td><strong>33.00</strong></td>
+					<td><strong>0</strong></td>
+					<td><strong>1</strong></td>
+					<td><strong>42.30</strong></td>
+					<td><strong>1.00</strong></td>
+					<td><strong>1</strong></td>
+					<td><strong>1</strong></td>
+					<td><strong>30.00</strong></td>
+					<td><strong>0.0</strong></td>
+					<td>yes</td>
+			</tr>
+			<tr>
+					<td>Hierarchical (C)</td>
+					<td><strong>0.00</strong></td>
+					<td><strong>33.00</strong></td>
+					<td><strong>0</strong></td>
+					<td><strong>1</strong></td>
+					<td><strong>42.30</strong></td>
+					<td><strong>1.00</strong></td>
+					<td><strong>1</strong></td>
+					<td><strong>1</strong></td>
+					<td><strong>30.00</strong></td>
+					<td><strong>0.0</strong></td>
+					<td>yes</td>
+			</tr>
+	</tbody>
+</table>
+<figure class="plot">
+  <iframe src="/blog/2026/automated-piping-and-ducting-a-concept/results_case_008.html" title="Case 8: routed layouts per method" loading="lazy" style="height: 520px"></iframe><figcaption>Case 8: routed layouts per method</figcaption>
+</figure>
+</details><details class="callout callout-note">
+  <summary>Case 9: 3 sinks, two along the way, one alone, common riser</summary>
+  <table>
+	<thead>
+			<tr>
+					<th>Method</th>
+					<th>time s</th>
+					<th>length m</th>
+					<th>elbows</th>
+					<th>tees</th>
+					<th>score</th>
+					<th>turns/path (mean)</th>
+					<th>turns/path (max)</th>
+					<th>z levels</th>
+					<th>horiz. tap m</th>
+					<th>% over LB</th>
+					<th>clear</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Continuous (JAX, 1 manifold)</td>
+					<td>0.54</td>
+					<td>32.00</td>
+					<td>1</td>
+					<td><strong>1</strong></td>
+					<td>38.90</td>
+					<td>1.67</td>
+					<td>2</td>
+					<td>2</td>
+					<td><strong>21.00</strong></td>
+					<td>45.5</td>
+					<td>yes</td>
+			</tr>
+			<tr>
+					<td>Stage 1 (A* draft)</td>
+					<td>0.00</td>
+					<td><strong>22.00</strong></td>
+					<td><strong>0</strong></td>
+					<td>2</td>
+					<td><strong>28.90</strong></td>
+					<td><strong>1.00</strong></td>
+					<td><strong>1</strong></td>
+					<td><strong>1</strong></td>
+					<td><strong>21.00</strong></td>
+					<td><strong>0.0</strong></td>
+					<td>yes</td>
+			</tr>
+			<tr>
+					<td>Steiner (Stage 1+2, shipped)</td>
+					<td>0.00</td>
+					<td><strong>22.00</strong></td>
+					<td><strong>0</strong></td>
+					<td>2</td>
+					<td><strong>28.90</strong></td>
+					<td><strong>1.00</strong></td>
+					<td><strong>1</strong></td>
+					<td><strong>1</strong></td>
+					<td><strong>21.00</strong></td>
+					<td><strong>0.0</strong></td>
+					<td>yes</td>
+			</tr>
+			<tr>
+					<td>Bend-aware A* (B)</td>
+					<td>0.00</td>
+					<td><strong>22.00</strong></td>
+					<td><strong>0</strong></td>
+					<td>2</td>
+					<td><strong>28.90</strong></td>
+					<td><strong>1.00</strong></td>
+					<td><strong>1</strong></td>
+					<td><strong>1</strong></td>
+					<td><strong>21.00</strong></td>
+					<td><strong>0.0</strong></td>
+					<td>yes</td>
+			</tr>
+			<tr>
+					<td>Hierarchical (C)</td>
+					<td><strong>0.00</strong></td>
+					<td><strong>22.00</strong></td>
+					<td><strong>0</strong></td>
+					<td>2</td>
+					<td><strong>28.90</strong></td>
+					<td><strong>1.00</strong></td>
+					<td><strong>1</strong></td>
+					<td><strong>1</strong></td>
+					<td><strong>21.00</strong></td>
+					<td><strong>0.0</strong></td>
+					<td>yes</td>
+			</tr>
+	</tbody>
+</table>
+<figure class="plot">
+  <iframe src="/blog/2026/automated-piping-and-ducting-a-concept/results_case_009.html" title="Case 9: routed layouts per method" loading="lazy" style="height: 520px"></iframe><figcaption>Case 9: routed layouts per method</figcaption>
+</figure>
+</details><details class="callout callout-note">
+  <summary>Case 10: 3 sinks, all along the way</summary>
+  <table>
+	<thead>
+			<tr>
+					<th>Method</th>
+					<th>time s</th>
+					<th>length m</th>
+					<th>elbows</th>
+					<th>tees</th>
+					<th>score</th>
+					<th>turns/path (mean)</th>
+					<th>turns/path (max)</th>
+					<th>z levels</th>
+					<th>horiz. tap m</th>
+					<th>% over LB</th>
+					<th>clear</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Continuous (JAX, 1 manifold)</td>
+					<td>0.58</td>
+					<td>14.00</td>
+					<td><strong>1</strong></td>
+					<td><strong>1</strong></td>
+					<td><strong>15.20</strong></td>
+					<td>1.67</td>
+					<td>2</td>
+					<td>2</td>
+					<td><strong>2.00</strong></td>
+					<td>7.7</td>
+					<td>yes</td>
+			</tr>
+			<tr>
+					<td>Stage 1 (A* draft)</td>
+					<td>0.00</td>
+					<td><strong>13.00</strong></td>
+					<td><strong>1</strong></td>
+					<td>2</td>
+					<td>17.50</td>
+					<td><strong>1.00</strong></td>
+					<td><strong>1</strong></td>
+					<td><strong>1</strong></td>
+					<td>12.00</td>
+					<td><strong>0.0</strong></td>
+					<td>yes</td>
+			</tr>
+			<tr>
+					<td>Steiner (Stage 1+2, shipped)</td>
+					<td>0.00</td>
+					<td><strong>13.00</strong></td>
+					<td><strong>1</strong></td>
+					<td>2</td>
+					<td>17.50</td>
+					<td><strong>1.00</strong></td>
+					<td><strong>1</strong></td>
+					<td><strong>1</strong></td>
+					<td>12.00</td>
+					<td><strong>0.0</strong></td>
+					<td>yes</td>
+			</tr>
+			<tr>
+					<td>Bend-aware A* (B)</td>
+					<td>0.00</td>
+					<td><strong>13.00</strong></td>
+					<td><strong>1</strong></td>
+					<td>2</td>
+					<td>17.50</td>
+					<td><strong>1.00</strong></td>
+					<td><strong>1</strong></td>
+					<td><strong>1</strong></td>
+					<td>12.00</td>
+					<td><strong>0.0</strong></td>
+					<td>yes</td>
+			</tr>
+			<tr>
+					<td>Hierarchical (C)</td>
+					<td><strong>0.00</strong></td>
+					<td><strong>13.00</strong></td>
+					<td><strong>1</strong></td>
+					<td>2</td>
+					<td>17.50</td>
+					<td><strong>1.00</strong></td>
+					<td><strong>1</strong></td>
+					<td><strong>1</strong></td>
+					<td>12.00</td>
+					<td><strong>0.0</strong></td>
+					<td>yes</td>
+			</tr>
+	</tbody>
+</table>
+<figure class="plot">
+  <iframe src="/blog/2026/automated-piping-and-ducting-a-concept/results_case_010.html" title="Case 10: routed layouts per method" loading="lazy" style="height: 520px"></iframe><figcaption>Case 10: routed layouts per method</figcaption>
+</figure>
+</details><details class="callout callout-note">
+  <summary>Case 11: 1 sink behind a wall box</summary>
+  <table>
+	<thead>
+			<tr>
+					<th>Method</th>
+					<th>time s</th>
+					<th>length m</th>
+					<th>elbows</th>
+					<th>tees</th>
+					<th>score</th>
+					<th>turns/path (mean)</th>
+					<th>turns/path (max)</th>
+					<th>z levels</th>
+					<th>horiz. tap m</th>
+					<th>% over LB</th>
+					<th>clear</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Continuous (JAX, 1 manifold)</td>
+					<td>0.33</td>
+					<td>10.00</td>
+					<td>0</td>
+					<td>1</td>
+					<td>11.60</td>
+					<td>0.00</td>
+					<td>0</td>
+					<td>1</td>
+					<td>4.32</td>
+					<td>0.0</td>
+					<td><strong>HITS</strong></td>
+			</tr>
+			<tr>
+					<td>Stage 1 (A* draft)</td>
+					<td><strong>0.00</strong></td>
+					<td><strong>14.00</strong></td>
+					<td>3</td>
+					<td><strong>0</strong></td>
+					<td>16.10</td>
+					<td>3.00</td>
+					<td>3</td>
+					<td><strong>1</strong></td>
+					<td>4.00</td>
+					<td><strong>40.0</strong></td>
+					<td>yes</td>
+			</tr>
+			<tr>
+					<td>Steiner (Stage 1+2, shipped)</td>
+					<td>0.00</td>
+					<td><strong>14.00</strong></td>
+					<td>3</td>
+					<td><strong>0</strong></td>
+					<td>16.10</td>
+					<td>3.00</td>
+					<td>3</td>
+					<td><strong>1</strong></td>
+					<td>4.00</td>
+					<td><strong>40.0</strong></td>
+					<td>yes</td>
+			</tr>
+			<tr>
+					<td>Bend-aware A* (B)</td>
+					<td>0.00</td>
+					<td><strong>14.00</strong></td>
+					<td><strong>2</strong></td>
+					<td><strong>0</strong></td>
+					<td><strong>15.20</strong></td>
+					<td><strong>2.00</strong></td>
+					<td><strong>2</strong></td>
+					<td><strong>1</strong></td>
+					<td><strong>2.00</strong></td>
+					<td><strong>40.0</strong></td>
+					<td>yes</td>
+			</tr>
+			<tr>
+					<td>Hierarchical (C)</td>
+					<td>0.00</td>
+					<td><strong>14.00</strong></td>
+					<td><strong>2</strong></td>
+					<td><strong>0</strong></td>
+					<td><strong>15.20</strong></td>
+					<td><strong>2.00</strong></td>
+					<td><strong>2</strong></td>
+					<td><strong>1</strong></td>
+					<td><strong>2.00</strong></td>
+					<td><strong>40.0</strong></td>
+					<td>yes</td>
+			</tr>
+	</tbody>
+</table>
+<figure class="plot">
+  <iframe src="/blog/2026/automated-piping-and-ducting-a-concept/results_case_011.html" title="Case 11: routed layouts per method" loading="lazy" style="height: 520px"></iframe><figcaption>Case 11: routed layouts per method</figcaption>
+</figure>
+</details><details class="callout callout-note">
+  <summary>Case 12: 2 sinks behind a wall box</summary>
+  <table>
+	<thead>
+			<tr>
+					<th>Method</th>
+					<th>time s</th>
+					<th>length m</th>
+					<th>elbows</th>
+					<th>tees</th>
+					<th>score</th>
+					<th>turns/path (mean)</th>
+					<th>turns/path (max)</th>
+					<th>z levels</th>
+					<th>horiz. tap m</th>
+					<th>% over LB</th>
+					<th>clear</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Continuous (JAX, 1 manifold)</td>
+					<td>0.52</td>
+					<td>14.00</td>
+					<td>0</td>
+					<td>1</td>
+					<td>15.50</td>
+					<td>0.50</td>
+					<td>1</td>
+					<td>1</td>
+					<td>4.00</td>
+					<td>0.0</td>
+					<td><strong>HITS</strong></td>
+			</tr>
+			<tr>
+					<td>Stage 1 (A* draft)</td>
+					<td>0.00</td>
+					<td>18.00</td>
+					<td>3</td>
+					<td><strong>1</strong></td>
+					<td>21.60</td>
+					<td>3.50</td>
+					<td>4</td>
+					<td><strong>1</strong></td>
+					<td>8.00</td>
+					<td>28.6</td>
+					<td>yes</td>
+			</tr>
+			<tr>
+					<td>Steiner (Stage 1+2, shipped)</td>
+					<td>0.00</td>
+					<td>18.00</td>
+					<td>3</td>
+					<td><strong>1</strong></td>
+					<td>21.60</td>
+					<td>3.50</td>
+					<td>4</td>
+					<td><strong>1</strong></td>
+					<td>8.00</td>
+					<td>28.6</td>
+					<td>yes</td>
+			</tr>
+			<tr>
+					<td>Bend-aware A* (B)</td>
+					<td>0.00</td>
+					<td>18.00</td>
+					<td>2</td>
+					<td><strong>1</strong></td>
+					<td>20.70</td>
+					<td><strong>2.00</strong></td>
+					<td><strong>2</strong></td>
+					<td><strong>1</strong></td>
+					<td>6.00</td>
+					<td>28.6</td>
+					<td>yes</td>
+			</tr>
+			<tr>
+					<td>Hierarchical (C)</td>
+					<td><strong>0.00</strong></td>
+					<td><strong>16.00</strong></td>
+					<td><strong>1</strong></td>
+					<td><strong>1</strong></td>
+					<td><strong>17.80</strong></td>
+					<td><strong>2.00</strong></td>
+					<td><strong>2</strong></td>
+					<td><strong>1</strong></td>
+					<td><strong>4.00</strong></td>
+					<td><strong>14.3</strong></td>
+					<td>yes</td>
+			</tr>
+	</tbody>
+</table>
+<figure class="plot">
+  <iframe src="/blog/2026/automated-piping-and-ducting-a-concept/results_case_012.html" title="Case 12: routed layouts per method" loading="lazy" style="height: 520px"></iframe><figcaption>Case 12: routed layouts per method</figcaption>
+</figure>
+</details><details class="callout callout-note">
+  <summary>Case 13: bathroom (3 fixtures), riser up through one floor slab</summary>
+  <table>
+	<thead>
+			<tr>
+					<th>Method</th>
+					<th>time s</th>
+					<th>length m</th>
+					<th>elbows</th>
+					<th>tees</th>
+					<th>score</th>
+					<th>turns/path (mean)</th>
+					<th>turns/path (max)</th>
+					<th>z levels</th>
+					<th>horiz. tap m</th>
+					<th>% over LB</th>
+					<th>clear</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Continuous (JAX, 1 manifold)</td>
+					<td>0.57</td>
+					<td>11.39</td>
+					<td>4</td>
+					<td>1</td>
+					<td>12.89</td>
+					<td>3.67</td>
+					<td>4</td>
+					<td>2</td>
+					<td>0.02</td>
+					<td>12.8</td>
+					<td><strong>HITS</strong></td>
+			</tr>
+			<tr>
+					<td>Stage 1 (A* draft)</td>
+					<td>0.02</td>
+					<td><strong>10.40</strong></td>
+					<td><strong>4</strong></td>
+					<td><strong>2</strong></td>
+					<td>12.80</td>
+					<td>4.00</td>
+					<td>5</td>
+					<td>3</td>
+					<td>2.00</td>
+					<td><strong>3.0</strong></td>
+					<td>yes</td>
+			</tr>
+			<tr>
+					<td>Steiner (Stage 1+2, shipped)</td>
+					<td>0.02</td>
+					<td><strong>10.40</strong></td>
+					<td><strong>4</strong></td>
+					<td><strong>2</strong></td>
+					<td>12.80</td>
+					<td>4.00</td>
+					<td>5</td>
+					<td>3</td>
+					<td>2.00</td>
+					<td><strong>3.0</strong></td>
+					<td>yes</td>
+			</tr>
+			<tr>
+					<td>Bend-aware A* (B)</td>
+					<td>0.01</td>
+					<td><strong>10.40</strong></td>
+					<td><strong>4</strong></td>
+					<td><strong>2</strong></td>
+					<td><strong>12.50</strong></td>
+					<td><strong>3.67</strong></td>
+					<td><strong>4</strong></td>
+					<td><strong>2</strong></td>
+					<td><strong>1.00</strong></td>
+					<td><strong>3.0</strong></td>
+					<td>yes</td>
+			</tr>
+			<tr>
+					<td>Hierarchical (C)</td>
+					<td><strong>0.01</strong></td>
+					<td><strong>10.40</strong></td>
+					<td><strong>4</strong></td>
+					<td><strong>2</strong></td>
+					<td><strong>12.50</strong></td>
+					<td><strong>3.67</strong></td>
+					<td><strong>4</strong></td>
+					<td><strong>2</strong></td>
+					<td><strong>1.00</strong></td>
+					<td><strong>3.0</strong></td>
+					<td>yes</td>
+			</tr>
+	</tbody>
+</table>
+<figure class="plot">
+  <iframe src="/blog/2026/automated-piping-and-ducting-a-concept/results_case_013.html" title="Case 13: routed layouts per method" loading="lazy" style="height: 520px"></iframe><figcaption>Case 13: routed layouts per method</figcaption>
+</figure>
+</details><details class="callout callout-note">
+  <summary>Case 14: bathroom over bathroom (6 fixtures), single riser through two slabs</summary>
+  <table>
+	<thead>
+			<tr>
+					<th>Method</th>
+					<th>time s</th>
+					<th>length m</th>
+					<th>elbows</th>
+					<th>tees</th>
+					<th>score</th>
+					<th>turns/path (mean)</th>
+					<th>turns/path (max)</th>
+					<th>z levels</th>
+					<th>horiz. tap m</th>
+					<th>% over LB</th>
+					<th>clear</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Continuous (JAX, 1 manifold)</td>
+					<td>0.68</td>
+					<td>22.10</td>
+					<td>5</td>
+					<td>1</td>
+					<td>24.20</td>
+					<td>3.33</td>
+					<td>4</td>
+					<td>2</td>
+					<td>1.00</td>
+					<td>68.7</td>
+					<td><strong>HITS</strong></td>
+			</tr>
+			<tr>
+					<td>Stage 1 (A* draft)</td>
+					<td>7.17</td>
+					<td>17.15</td>
+					<td>8</td>
+					<td><strong>5</strong></td>
+					<td>22.13</td>
+					<td>6.17</td>
+					<td>9</td>
+					<td>7</td>
+					<td>3.60</td>
+					<td>30.9</td>
+					<td>yes</td>
+			</tr>
+			<tr>
+					<td>Steiner (Stage 1+2, shipped)</td>
+					<td>7.10</td>
+					<td>17.15</td>
+					<td>7</td>
+					<td><strong>5</strong></td>
+					<td>21.83</td>
+					<td>5.17</td>
+					<td>7</td>
+					<td>7</td>
+					<td>3.60</td>
+					<td>30.9</td>
+					<td>yes</td>
+			</tr>
+			<tr>
+					<td>Bend-aware A* (B)</td>
+					<td><strong>0.05</strong></td>
+					<td>18.00</td>
+					<td><strong>4</strong></td>
+					<td><strong>5</strong></td>
+					<td>21.96</td>
+					<td><strong>3.67</strong></td>
+					<td>5</td>
+					<td>5</td>
+					<td>4.20</td>
+					<td>37.4</td>
+					<td>yes</td>
+			</tr>
+			<tr>
+					<td>Hierarchical (C)</td>
+					<td>0.06</td>
+					<td><strong>16.85</strong></td>
+					<td>5</td>
+					<td><strong>5</strong></td>
+					<td><strong>20.63</strong></td>
+					<td><strong>3.67</strong></td>
+					<td><strong>4</strong></td>
+					<td><strong>3</strong></td>
+					<td><strong>2.60</strong></td>
+					<td><strong>28.6</strong></td>
+					<td>yes</td>
+			</tr>
+	</tbody>
+</table>
+<figure class="plot">
+  <iframe src="/blog/2026/automated-piping-and-ducting-a-concept/results_case_014.html" title="Case 14: routed layouts per method" loading="lazy" style="height: 520px"></iframe><figcaption>Case 14: routed layouts per method</figcaption>
+</figure>
+</details><details class="callout callout-note">
+  <summary>Case 15: bathroom x3 stacked (9 fixtures), single riser through three slabs</summary>
+  <table>
+	<thead>
+			<tr>
+					<th>Method</th>
+					<th>time s</th>
+					<th>length m</th>
+					<th>elbows</th>
+					<th>tees</th>
+					<th>score</th>
+					<th>turns/path (mean)</th>
+					<th>turns/path (max)</th>
+					<th>z levels</th>
+					<th>horiz. tap m</th>
+					<th>% over LB</th>
+					<th>clear</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Continuous (JAX, 1 manifold)</td>
+					<td>0.99</td>
+					<td>36.40</td>
+					<td>8</td>
+					<td>1</td>
+					<td>39.10</td>
+					<td>3.56</td>
+					<td>4</td>
+					<td>2</td>
+					<td>0.00</td>
+					<td>126.1</td>
+					<td><strong>HITS</strong></td>
+			</tr>
+			<tr>
+					<td>Stage 1 (A* draft)</td>
+					<td><strong>0.02</strong></td>
+					<td>24.15</td>
+					<td>10</td>
+					<td><strong>8</strong></td>
+					<td>30.93</td>
+					<td>6.56</td>
+					<td>9</td>
+					<td>10</td>
+					<td><strong>4.60</strong></td>
+					<td>50.0</td>
+					<td>yes</td>
+			</tr>
+			<tr>
+					<td>Steiner (Stage 1+2, shipped)</td>
+					<td>0.02</td>
+					<td>24.15</td>
+					<td>9</td>
+					<td><strong>8</strong></td>
+					<td>30.63</td>
+					<td>5.22</td>
+					<td>7</td>
+					<td>10</td>
+					<td><strong>4.60</strong></td>
+					<td>50.0</td>
+					<td>yes</td>
+			</tr>
+			<tr>
+					<td>Bend-aware A* (B)</td>
+					<td>0.06</td>
+					<td>24.80</td>
+					<td>7</td>
+					<td><strong>8</strong></td>
+					<td>31.10</td>
+					<td>3.78</td>
+					<td>6</td>
+					<td>7</td>
+					<td>6.00</td>
+					<td>54.0</td>
+					<td>yes</td>
+			</tr>
+			<tr>
+					<td>Hierarchical (C)</td>
+					<td>0.11</td>
+					<td><strong>23.30</strong></td>
+					<td><strong>6</strong></td>
+					<td><strong>8</strong></td>
+					<td><strong>28.94</strong></td>
+					<td><strong>3.67</strong></td>
+					<td><strong>4</strong></td>
+					<td><strong>4</strong></td>
+					<td>4.80</td>
+					<td><strong>44.7</strong></td>
+					<td>yes</td>
+			</tr>
+	</tbody>
+</table>
+<figure class="plot">
+  <iframe src="/blog/2026/automated-piping-and-ducting-a-concept/results_case_015.html" title="Case 15: routed layouts per method" loading="lazy" style="height: 520px"></iframe><figcaption>Case 15: routed layouts per method</figcaption>
+</figure>
+</details><details class="callout callout-note">
+  <summary>Case 16: mirrored units sharing one riser (14 fixtures, 2 floors), extended slab</summary>
+  <table>
+	<thead>
+			<tr>
+					<th>Method</th>
+					<th>time s</th>
+					<th>length m</th>
+					<th>elbows</th>
+					<th>tees</th>
+					<th>score</th>
+					<th>turns/path (mean)</th>
+					<th>turns/path (max)</th>
+					<th>z levels</th>
+					<th>horiz. tap m</th>
+					<th>% over LB</th>
+					<th>clear</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Continuous (JAX, 1 manifold)</td>
+					<td>1.89</td>
+					<td>56.10</td>
+					<td>11</td>
+					<td>1</td>
+					<td>61.50</td>
+					<td>2.64</td>
+					<td>3</td>
+					<td>2</td>
+					<td>6.00</td>
+					<td>259.6</td>
+					<td><strong>HITS</strong></td>
+			</tr>
+			<tr>
+					<td>Stage 1 (A* draft)</td>
+					<td><strong>0.02</strong></td>
+					<td>28.10</td>
+					<td>13</td>
+					<td>13</td>
+					<td>38.33</td>
+					<td>6.50</td>
+					<td>10</td>
+					<td>8</td>
+					<td><strong>8.10</strong></td>
+					<td>80.1</td>
+					<td>yes</td>
+			</tr>
+			<tr>
+					<td>Steiner (Stage 1+2, shipped)</td>
+					<td>0.02</td>
+					<td>28.10</td>
+					<td>13</td>
+					<td>13</td>
+					<td>38.33</td>
+					<td>6.50</td>
+					<td>10</td>
+					<td>8</td>
+					<td><strong>8.10</strong></td>
+					<td>80.1</td>
+					<td>yes</td>
+			</tr>
+			<tr>
+					<td>Bend-aware A* (B)</td>
+					<td>0.07</td>
+					<td>26.75</td>
+					<td>5</td>
+					<td>13</td>
+					<td>35.27</td>
+					<td>4.71</td>
+					<td>6</td>
+					<td>5</td>
+					<td>10.40</td>
+					<td>71.5</td>
+					<td>yes</td>
+			</tr>
+			<tr>
+					<td>Hierarchical (C)</td>
+					<td>0.04</td>
+					<td><strong>25.55</strong></td>
+					<td><strong>4</strong></td>
+					<td><strong>12</strong></td>
+					<td><strong>33.05</strong></td>
+					<td><strong>3.57</strong></td>
+					<td><strong>4</strong></td>
+					<td><strong>3</strong></td>
+					<td>9.00</td>
+					<td><strong>63.8</strong></td>
+					<td>yes</td>
+			</tr>
+	</tbody>
+</table>
+<figure class="plot">
+  <iframe src="/blog/2026/automated-piping-and-ducting-a-concept/results_case_016.html" title="Case 16: routed layouts per method" loading="lazy" style="height: 520px"></iframe><figcaption>Case 16: routed layouts per method</figcaption>
+</figure>
+</details><details class="callout callout-note">
+  <summary>Case 17: one bathroom, fixtures on 3 walls, pipe routes around a partition</summary>
+  <table>
+	<thead>
+			<tr>
+					<th>Method</th>
+					<th>time s</th>
+					<th>length m</th>
+					<th>elbows</th>
+					<th>tees</th>
+					<th>score</th>
+					<th>turns/path (mean)</th>
+					<th>turns/path (max)</th>
+					<th>z levels</th>
+					<th>horiz. tap m</th>
+					<th>% over LB</th>
+					<th>clear</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Continuous (JAX, 1 manifold)</td>
+					<td>0.58</td>
+					<td>10.48</td>
+					<td>6</td>
+					<td>1</td>
+					<td>12.59</td>
+					<td>4.33</td>
+					<td>5</td>
+					<td>2</td>
+					<td>0.03</td>
+					<td>26.3</td>
+					<td><strong>HITS</strong></td>
+			</tr>
+			<tr>
+					<td>Stage 1 (A* draft)</td>
+					<td>0.01</td>
+					<td><strong>9.80</strong></td>
+					<td>6</td>
+					<td><strong>2</strong></td>
+					<td>13.16</td>
+					<td>4.67</td>
+					<td>7</td>
+					<td>4</td>
+					<td>3.20</td>
+					<td><strong>18.1</strong></td>
+					<td>yes</td>
+			</tr>
+			<tr>
+					<td>Steiner (Stage 1+2, shipped)</td>
+					<td>0.01</td>
+					<td><strong>9.80</strong></td>
+					<td>6</td>
+					<td><strong>2</strong></td>
+					<td>13.16</td>
+					<td>4.67</td>
+					<td>7</td>
+					<td>4</td>
+					<td>3.20</td>
+					<td><strong>18.1</strong></td>
+					<td>yes</td>
+			</tr>
+			<tr>
+					<td>Bend-aware A* (B)</td>
+					<td><strong>0.01</strong></td>
+					<td><strong>9.80</strong></td>
+					<td><strong>5</strong></td>
+					<td><strong>2</strong></td>
+					<td><strong>12.26</strong></td>
+					<td><strong>3.67</strong></td>
+					<td><strong>5</strong></td>
+					<td><strong>3</strong></td>
+					<td><strong>1.20</strong></td>
+					<td><strong>18.1</strong></td>
+					<td>yes</td>
+			</tr>
+			<tr>
+					<td>Hierarchical (C)</td>
+					<td>0.01</td>
+					<td><strong>9.80</strong></td>
+					<td><strong>5</strong></td>
+					<td><strong>2</strong></td>
+					<td><strong>12.26</strong></td>
+					<td><strong>3.67</strong></td>
+					<td><strong>5</strong></td>
+					<td><strong>3</strong></td>
+					<td><strong>1.20</strong></td>
+					<td><strong>18.1</strong></td>
+					<td>yes</td>
+			</tr>
+	</tbody>
+</table>
+<figure class="plot">
+  <iframe src="/blog/2026/automated-piping-and-ducting-a-concept/results_case_017.html" title="Case 17: routed layouts per method" loading="lazy" style="height: 520px"></iframe><figcaption>Case 17: routed layouts per method</figcaption>
+</figure>
+</details><details class="callout callout-note">
+  <summary>Case 18: corridor main, 4 units off both sides (12 fixtures), walls with sleeves</summary>
+  <table>
+	<thead>
+			<tr>
+					<th>Method</th>
+					<th>time s</th>
+					<th>length m</th>
+					<th>elbows</th>
+					<th>tees</th>
+					<th>score</th>
+					<th>turns/path (mean)</th>
+					<th>turns/path (max)</th>
+					<th>z levels</th>
+					<th>horiz. tap m</th>
+					<th>% over LB</th>
+					<th>clear</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Continuous (JAX, 1 manifold)</td>
+					<td>1.53</td>
+					<td>82.95</td>
+					<td>20</td>
+					<td>1</td>
+					<td>94.05</td>
+					<td>3.58</td>
+					<td>4</td>
+					<td>2</td>
+					<td>16.00</td>
+					<td>371.3</td>
+					<td><strong>HITS</strong></td>
+			</tr>
+			<tr>
+					<td>Stage 1 (A* draft)</td>
+					<td><strong>0.34</strong></td>
+					<td>48.70</td>
+					<td>26</td>
+					<td>11</td>
+					<td>62.32</td>
+					<td>9.33</td>
+					<td>11</td>
+					<td>4</td>
+					<td>8.40</td>
+					<td>176.7</td>
+					<td>yes</td>
+			</tr>
+			<tr>
+					<td>Steiner (Stage 1+2, shipped)</td>
+					<td>0.35</td>
+					<td>48.70</td>
+					<td>26</td>
+					<td>11</td>
+					<td>62.32</td>
+					<td>9.33</td>
+					<td>11</td>
+					<td>4</td>
+					<td>8.40</td>
+					<td>176.7</td>
+					<td>yes</td>
+			</tr>
+			<tr>
+					<td>Bend-aware A* (B)</td>
+					<td>0.68</td>
+					<td>46.35</td>
+					<td>14</td>
+					<td>11</td>
+					<td>55.74</td>
+					<td>5.08</td>
+					<td>8</td>
+					<td>4</td>
+					<td>6.30</td>
+					<td>163.4</td>
+					<td>yes</td>
+			</tr>
+			<tr>
+					<td>Hierarchical (C)</td>
+					<td>3.93</td>
+					<td><strong>46.10</strong></td>
+					<td><strong>10</strong></td>
+					<td><strong>10</strong></td>
+					<td><strong>53.09</strong></td>
+					<td><strong>4.50</strong></td>
+					<td><strong>5</strong></td>
+					<td><strong>3</strong></td>
+					<td><strong>3.30</strong></td>
+					<td><strong>161.9</strong></td>
+					<td>yes</td>
+			</tr>
+	</tbody>
+</table>
+<figure class="plot">
+  <iframe src="/blog/2026/automated-piping-and-ducting-a-concept/results_case_018.html" title="Case 18: routed layouts per method" loading="lazy" style="height: 520px"></iframe><figcaption>Case 18: routed layouts per method</figcaption>
+</figure>
+</details><h2 id="future-direction">Future Direction</h2>
+<p>The Hierarchical approach is quite good, the only thing left to do is to have a way to pin down rooms as following a template (typical rooms) &ndash; can also be mirrored. This way, we force the layout inside these rooms to be all the same; this also reduces the search space since we have fewer loose parameters. This property can be read from the BIM or IDF file or we can have an interactive way of setting this up quickly.</p>
+<p>The examples in here are toy examples. I didn&rsquo;t include the diversity factors or any complex sizing or pressure loss calculations. That would come next.</p>
+
+    </div>
+
+    <div class="post-gutter-right">
+      
+      <div class="toc-label">On this page</div>
+      <nav id="TableOfContents">
+  <ul>
+    <li><a href="#mep-consultancy-tooling">MEP Consultancy Tooling</a></li>
+    <li><a href="#the-dummy-naive-way">The <del>Dummy</del> Naive Way</a></li>
+    <li><a href="#the-smarter-way">The Smarter Way</a></li>
+    <li><a href="#pipe-laying-approach">Pipe Laying Approach</a></li>
+    <li><a href="#what-ive-tried-so-far">What I&rsquo;ve tried so far&hellip;</a>
+      <ul>
+        <li><a href="#tests">Tests</a></li>
+        <li><a href="#approaches">Approaches</a></li>
+      </ul>
+    </li>
+    <li><a href="#future-direction">Future Direction</a></li>
+  </ul>
+</nav>
+
+      
+    </div>
+  </div>
+</article>
+
+
+<script defer src="/js/toc-active.min.f43a91a4c1a5d91c50b67c3834820e08267313b3676beda97fe6e17fb094ee4e.js" integrity="sha256-9DqRpMGl2RxQtnw4NIIOCCZzE7Nna&#43;2pf&#43;bhf7CU7k4="></script>
+
+
+<script defer src="/js/toc-dim.min.eaf0e0e6d7e3b3bcfeb9a3e067812eb18051201ec696c95f6d0fd14a89f28ec5.js" integrity="sha256-6vDg5tfjs7z&#43;uaPgZ4EusYBRIB7GlslfbQ/RSonyjsU="></script>
+
+
+
+
+<script defer src="/js/lightbox.min.a9e1dd65e7a1a92f6666f3abab247dbf40f2176efafd97b0b6866d4151981dc0.js" integrity="sha256-qeHdZeehqS9mZvOrqyR9v0DyF276/ZewtoZtQVGYHcA="></script>
+
+
+
+    <footer class="site-footer">
+  <nav>
+    <a href="/">Home</a>
+    <a href="/blog/">Blog</a>
+    <a href="/index.xml">RSS</a>
+  </nav>
+</footer>
+
+  </main>
+</div>
+</body>
+</html>
