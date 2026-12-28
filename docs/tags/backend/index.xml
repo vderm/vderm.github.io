@@ -10,9 +10,16 @@
 		
 		
 		
-			<lastBuildDate>Sat, 19 Sep 2026 00:00:00 +0000</lastBuildDate>
+			<lastBuildDate>Mon, 28 Dec 2026 00:00:00 +0000</lastBuildDate>
 		
 			<atom:link href="https://vderm.github.io/tags/backend/index.xml" rel="self" type="application/rss+xml" />
+			<item>
+				<title>Automated Piping and Ducting: a Concept</title>
+				<link>https://vderm.github.io/blog/2026/automated-piping-and-ducting-a-concept/</link>
+				<pubDate>Mon, 28 Dec 2026 00:00:00 +0000</pubDate>
+				<guid>https://vderm.github.io/blog/2026/automated-piping-and-ducting-a-concept/</guid>
+				<description>&lt;pre tabindex=&#34;0&#34;&gt;&lt;code&gt;+------------------------------------------------------------+&#xA;| PROJECT TAG                                                |&#xA;+------------------------------------------------------------+&#xA;| Project : auto_piping                                      |&#xA;| Started : December 28, 2026                                |&#xA;| Status  : Prototype                                        |&#xA;| Repo    : https://github.com/vderm/auto_piping             |&#xA;+------------------------------------------------------------+&#xA;&lt;/code&gt;&lt;/pre&gt;&lt;h2 id=&#34;mep-consultancy-tooling&#34;&gt;MEP Consultancy Tooling&lt;/h2&gt;&#xA;&lt;p&gt;When I was working at my first real job at an engineering consulting firm as an MEP engineer about 15 years ago now, I was building tooling to make my work more efficient, repeatable and quicker in Excel.&lt;/p&gt;&#xA;&lt;p&gt;I made tools to help predict the heating and cooling load in a space, then to estimate the amount of air required to condition each zone and automatically select equipment, then I built tools to count the plumbing fittings to then size various pipes and their associated equipment (pumps, expansion tanks, chillers, boilers, cooling towers). These tools were made in Excel, Autodesk Revit and Python. Many of these sort of approaches are now integrated into Revit, Grasshopper + Ladybug and other BIM/BEM tools.&lt;/p&gt;</description>
+			</item>
 			<item>
 				<title>Gelato shop inventory management</title>
 				<link>https://vderm.github.io/blog/2026/gelato-shop-inventory-management/</link>

@@ -23,6 +23,14 @@ disableKinds = ["taxonomy"]   # keep /tags/<tag>/ pages, drop the /tags/ list pa
 [markup]
   [markup.goldmark.renderer]
     unsafe = true              # allow raw HTML from the exporter (figures, asciiart)
+  # Hand math to KaTeX untouched. Without this, Goldmark parses inside $$...$$ like any
+  # markdown: "\;" and "\," lose their backslash (escaped punctuation) and a pair of "_"
+  # (e.g. "}_{L(T)}" ... "n_\text") becomes <em>...</em>, breaking the equation.
+  [markup.goldmark.extensions.passthrough]
+    enable = true
+    [markup.goldmark.extensions.passthrough.delimiters]
+      block = [['\[', '\]'], ['$$', '$$']]
+      inline = [['\(', '\)'], ['$', '$']]
   [markup.highlight]
     noClasses = false          # emit classes so the theme controls colors
     lineNos = false

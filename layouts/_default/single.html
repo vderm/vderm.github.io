@@ -27,7 +27,9 @@
 {{ with resources.Get "js/toc-active.js" | minify | fingerprint }}
 <script defer src="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}"></script>
 {{ end }}
-{{ with resources.Get "js/toc-dim.js" | minify | fingerprint }}
+{{ end }}
+{{ if strings.Contains .Content "callout-wide" }}
+{{ with resources.Get "js/wide-callouts.js" | minify | fingerprint }}
 <script defer src="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}"></script>
 {{ end }}
 {{ end }}
