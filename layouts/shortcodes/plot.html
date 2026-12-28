@@ -1,0 +1,24 @@
+{{- /*
+  Embed a standalone interactive HTML page (e.g. a Plotly export) in an iframe.
+
+    {{< plot src="results_case_005.plot" title="Case 5" height="520px" >}}
+
+  `src` is a file in the post's bundle. The exporter copies vault `.html` files
+  in as `.plot`, because Hugo refuses `.html` inside content/ (text/html is not
+  in security.allowContent). This republishes it as a real `.html` next to the
+  post, so the iframe gets text/html. `title` becomes the caption and the
+  iframe's accessible name; `height` defaults to 520px.
+*/ -}}
+{{- $src := .Get "src" -}}
+{{- $title := .Get "title" -}}
+{{- $height := .Get "height" | default "520px" -}}
+{{- with .Page.Resources.Get $src -}}
+  {{- $name := replaceRE `\.[^./]+$` ".html" (path.Base .Name) -}}
+  {{- $out := resources.FromString (path.Join $.Page.RelPermalink $name) .Content -}}
+<figure class="plot">
+  <iframe src="{{ $out.RelPermalink }}" title="{{ $title | default $name }}" loading="lazy" style="height: {{ $height | safeCSS }}"></iframe>
+  {{- with $title }}<figcaption>{{ $.Page.RenderString . }}</figcaption>{{ end }}
+</figure>
+{{- else -}}
+  {{- errorf "plot: %q is not in the bundle of %s (%s)" $src $.Page.File.Path $.Position -}}
+{{- end -}}
