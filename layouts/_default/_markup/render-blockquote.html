@@ -1,3 +1,5 @@
+{{- /* Obsidian callouts: "> [!type] Title" -> box; "> [!type]- Title" -> collapsed <details>;
+       "> [!type]+ Title" -> open <details>. Plain "> quote" is unchanged. Needs Hugo >= 0.134. */ -}}
 {{- if eq .Type "alert" -}}
   {{- $title := or .AlertTitle (.AlertType | title) -}}
   {{- if .AlertSign -}}
