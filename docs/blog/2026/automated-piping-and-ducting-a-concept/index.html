@@ -19,9 +19,19 @@
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","author":{"@type":"Person","name":"Vasken Dermardiros"},"datePublished":"2026-12-28","description":"Vasken Dermardiros - building engineering, controls, machine learning.","headline":"Automated Piping and Ducting: a Concept","url":"https://vderm.github.io/blog/2026/automated-piping-and-ducting-a-concept/"}</script>
 
 
+<link rel="stylesheet" href="/katex/katex.min.css">
+<script defer src="/katex/katex.min.js"></script>
+<script defer src="/katex/auto-render.min.js" onload="renderMathInElement(document.body, {
+  delimiters: [
+    {left: '$$', right: '$$', display: true},
+    {left: '\\[', right: '\\]', display: true},
+    {left: '$', right: '$', display: false},
+    {left: '\\(', right: '\\)', display: false}
+  ]
+});"></script>
 
 
-<link rel="stylesheet" href="/css/main.min.dc7ae132e17a544d20c2e40df8971ac6a8d4a5a740bf1b1a44cd2642fe0af5a8.css" integrity="sha256-3HrhMuF6VE0gwuQN&#43;JcaxqjUpadAvxsaRM0mQv4K9ag=">
+<link rel="stylesheet" href="/css/main.min.f00f9fdf2f44a29980fce29209af705fd36b2dd76ad4f336740bb771581a3c1f.css" integrity="sha256-8A&#43;f3y9EopmA/OKSCa9wX9NrLddq1PM2dAu3cVgaPB8=">
 
 </head>
 <body>
@@ -44,10 +54,20 @@
       <div class="byline">Vasken Dermardiros</div>
       <time datetime="2026-12-28">December 28, 2026</time>
       
+      <ul class="tags"><li><a href="/tags/backend/">#backend</a></li><li><a href="/tags/hvac/">#hvac</a></li></ul>
+      
     </div>
 
     <div class="post-body">
-      <h2 id="mep-consultancy-tooling">MEP Consultancy Tooling</h2>
+      <pre tabindex="0"><code>+------------------------------------------------------------+
+| PROJECT TAG                                                |
++------------------------------------------------------------+
+| Project : auto_piping                                      |
+| Started : December 28, 2026                                |
+| Status  : Prototype                                        |
+| Repo    : https://github.com/vderm/auto_piping             |
++------------------------------------------------------------+
+</code></pre><h2 id="mep-consultancy-tooling">MEP Consultancy Tooling</h2>
 <p>When I was working at my first real job at an engineering consulting firm as an MEP engineer about 15 years ago now, I was building tooling to make my work more efficient, repeatable and quicker in Excel.</p>
 <p>I made tools to help predict the heating and cooling load in a space, then to estimate the amount of air required to condition each zone and automatically select equipment, then I built tools to count the plumbing fittings to then size various pipes and their associated equipment (pumps, expansion tanks, chillers, boilers, cooling towers). These tools were made in Excel, Autodesk Revit and Python. Many of these sort of approaches are now integrated into Revit, Grasshopper + Ladybug and other BIM/BEM tools.</p>
 <p>A part that I always wanted to do was to lay out the piping and ducting. Piping would be easier since they can be assumed to be lines, so we can start with that.</p>
@@ -69,9 +89,10 @@
 <input type="checkbox" id="sn-a47805faba7c9759e6f4aaf643413799-0" class="sidenote-toggle">
 <span class="sidenote">Click on the small &ldquo;+&rdquo; to expand the view to see the images.</span>
 </p>
-<details class="callout callout-note">
+<details class="callout callout-wide">
   <summary>Basic</summary>
-  <p><img src="setup_case_001.webp" alt="1. straight pipe"></p>
+  <p>These are cases that should be trivial to solve. What we&rsquo;re looking for is to have nice straight lines and have a common trunk as much as possible.</p>
+<p><img src="setup_case_001.webp" alt="1. straight pipe"></p>
 <p><img src="setup_case_002.webp" alt="2. straight diagonal pipe"></p>
 <p><img src="setup_case_003.webp" alt="3. pipe-elbow-pipe (axis-aligned)"></p>
 <p><img src="setup_case_004.webp" alt="4. pipe-elbow-pipe-elbow-pipe (axis-aligned, 3D)"></p>
@@ -81,50 +102,55 @@
 <p><img src="setup_case_008.webp" alt="8. 3 sinks, one per corner, common riser"></p>
 <p><img src="setup_case_009.webp" alt="9. 3 sinks, two along the way, one alone, common riser"></p>
 <p><img src="setup_case_010.webp" alt="10. 3 sinks, all along the way"></p>
-</details><details class="callout callout-note">
+</details><details class="callout callout-wide">
   <summary>Obstacles</summary>
-  <p><img src="setup_case_011.webp" alt="11. 1 sink behind a wall box"></p>
+  <p>Making it a little more realistic by adding in obstacles where we shouldn&rsquo;t have any piping going through. We can expand the obstacles to fill up the occupied room space to force the pipes into the wall cavities.</p>
+<p><img src="setup_case_011.webp" alt="11. 1 sink behind a wall box"></p>
 <p><img src="setup_case_012.webp" alt="12. 2 sinks behind a wall box"></p>
 <p><img src="setup_case_013.webp" alt="13. bathroom (3 fixtures), riser up through one floor slab"></p>
-</details><details class="callout callout-note">
+</details><details class="callout callout-wide">
   <summary>Multi-Level</summary>
-  <p><img src="setup_case_014.webp" alt="14. bathroom over bathroom (6 fixtures), single riser through two slabs"></p>
+  <p>In these test cases, we&rsquo;re expanding to have sinks on multiple floors or multiple rooms emulating a more realistic piping requirement.</p>
+<p><img src="setup_case_014.webp" alt="14. bathroom over bathroom (6 fixtures), single riser through two slabs"></p>
 <p><img src="setup_case_015.webp" alt="15. bathroom x3 stacked (9 fixtures), single riser through three slabs"></p>
 <p><img src="setup_case_016.webp" alt="16. mirrored units sharing one riser (14 fixtures, 2 floors), extended slab"></p>
 <p><img src="setup_case_017.webp" alt="17. one bathroom, fixtures on 3 walls, pipe routes around a partition"></p>
 <p><img src="setup_case_018.webp" alt="18. corridor main, 4 units off both sides (12 fixtures), walls with sleeves"></p>
 </details><h3 id="approaches">Approaches</h3>
-<ol>
-<li><strong>Full-optimization</strong>: let the pipes be free! So routing can take any shape. Not being in a Manhattan grid is through penalizing the number of elbows used. There&rsquo;s no hard constraint or constraints through design. Obstacles are also a penalty. Use of jax and gradients to minimize the loss.
+<p>All the approaches start with a shared optimization function and add in other factors. We basically want to connect everything with the least amount of piping while trying to keep them on a grid:</p>
+$$
+J(T) = \underbrace{\sum_{e \in T} \lVert e \rVert_1}_{L(T)} \;+\; \lambda_f \left(n_\text{elbow} + n_\text{tee}\right) \;+\; \lambda_v \, L^{xy}_\text{tap}(T)
+$$<p>Where:</p>
 <ul>
-<li>Result: although mathematically general, since constraints are soft, this doesn&rsquo;t find the optimal approach and doesn&rsquo;t handle stringed sinks well. It&rsquo;s impossible to force symmetries.</li>
+<li>$L(T)$: total centreline length; L1 because segments are axis-aligned</li>
+<li>$n_{elbow}$, $n_{tee}$: fitting counts, elbows and tees</li>
+<li>$L_{tap}^{xy}$: horizontal length of the last segment into each fixture, i.e. prefer fixtures fed by a vertical drop/rise instead of a sideways jog</li>
+<li>$λ_f$ = $λ_v$ = 0.3 (metres of pipe per fitting / per metre of horizontal tap): placeholders, not derived from K-factors or cost. Basically assuming an equivalent distance per fitting.</li>
 </ul>
-</li>
-<li><strong>Sequential A-star on a generalized Hanan grid</strong>: force the problem onto a Manhattan layout with shared trunks and use of box obstacles. This is a rectilinear Steiner tree routing approach. It&rsquo;s discrete, there are no gradients, and it can simply be enumerated.
-<ul>
-<li>Result: much faster that previous method (even without parallelization tricks) since the feasible space is greatly reduced. Still can&rsquo;t force symmetries or to have a way to maintain a &ldquo;draft&rdquo; corridor branch.</li>
-</ul>
-</li>
-<li><strong>Method 2 + corridor merge</strong>: the previous method worked alright but when we design piping, we like to do broad strokes for the corridors and do the final connections later. So this approach was to replicate that. Have a method to detect corridors, have a &ldquo;lane&rdquo; for that, and then branch from there.
-<ul>
-<li>Result: the corridors look good, but the final branch connections are just ok. For cases of the same arrangement on multiple floors, each floor can have a unique arrangement. Typically, engineers like to copy the design over since it simplifies construction.</li>
-</ul>
-</li>
-<li><strong>Bend-aware A-star</strong>: adding in more heuristics, by including the bends in the problem, can we nudge the search to simplify the final part of the delivery?
-<ul>
-<li>Result: sort of worked better. The final delivery is simpler with more straight pipes and simple tap-offs.</li>
-</ul>
-</li>
-<li><strong>Hierarchical</strong>: group sinks together and progressively split them such that the groups behave as a single aggregated sink, so piping would be basically straight and simple to feed it. Runners are designed using the Bend-aware A-star method and as we get closer to a sink, the grouping is split.
-<ul>
-<li>Result: yields a clean result and good enough for now</li>
-</ul>
-</li>
-</ol>
-<p>Shown below are the results for each method &ndash; skipping the most basic cases. Click on the subtitles to check the specific methods. The isometric view is interactive.<label for="sn-a47805faba7c9759e6f4aaf643413799-1" class="sidenote-ref"></label>
+<h4 id="1-full-optimization">1. Full-optimization</h4>
+<p>Let the pipes be free! So routing can take any shape. Not being in a Manhattan grid is through penalizing non-axis aligned segments. There&rsquo;s no hard constraint or constraints through design. Obstacles are not considered, so pipes can go right through them. Use of jax and gradients to minimize the loss.</p>
+<p>Result: although mathematically general, since constraints are soft, this doesn&rsquo;t find the optimal approach and doesn&rsquo;t handle stringed sinks well. It&rsquo;s impossible to force symmetries.</p>
+<h4 id="2-sequential-a-on-a-generalized-hanan-grid">2. Sequential A* on a generalized Hanan grid</h4>
+<p>Force the problem onto a Manhattan layout with shared trunks and use of box obstacles. This is an obstacle-avoiding rectilinear Steiner tree routing approach.<label for="sn-a47805faba7c9759e6f4aaf643413799-1" class="sidenote-ref"></label>
 <input type="checkbox" id="sn-a47805faba7c9759e6f4aaf643413799-1" class="sidenote-toggle">
+<span class="sidenote">NP-hard until AI proves that NP-hard isn&rsquo;t actually a thing.</span>
+ It&rsquo;s discrete, there are no gradients, and the heuristic approach can simply be enumerated. The 2D-with-obstacles approach is proven to be optimal, the 3d-with-obstacles approach may not be optimal, but I&rsquo;m an engineer and &ldquo;good enough&rdquo; is <em>good enough</em>. It&rsquo;s an A* method, so we start the tree at the source and connect each sink to the nearest point already on the tree. Try every sink and keep the shortest. There&rsquo;s a small tie-breaker to choose a more popular lane.</p>
+<p>Result: much faster that previous method (even without parallelization tricks) since the feasible space is greatly reduced. Still can&rsquo;t force symmetries or to have a way to maintain a &ldquo;draft&rdquo; corridor branch.</p>
+<h4 id="3-method-2--corridor-merge">3. Method 2 + corridor merge</h4>
+<p>The previous method worked alright but when we design piping, we like to do broad strokes for the corridors and do the final connections later. So this approach was to replicate that. Have a method to detect corridors, have a &ldquo;lane&rdquo; for that, and then branch from there.</p>
+<p>Result: the corridors look good, but the final branch connections are just ok. For cases of the same arrangement on multiple floors, each floor can have a unique arrangement. Typically, engineers like to copy the design over since it simplifies construction.</p>
+<h4 id="4-bend-aware-a">4. Bend-aware A*</h4>
+<p>Adding in more heuristics, by including the bends in the problem while it&rsquo;s being solved, not just in $J$, can we nudge the search to simplify the final part of the delivery?</p>
+<p>Result: sort of worked better. The final delivery is simpler with more straight pipes and simple tap-offs.</p>
+<h4 id="5-hierarchical">5. Hierarchical</h4>
+<p>Group sinks together and progressively split them such that the groups behave as a single aggregated sink, so piping would be basically straight and simple to feed it. Runners are designed using the Bend-aware A-star method and as we get closer to a sink, the grouping is split. This is mirroring how a designer would do it, start with the corridor and go down the hierarchy until everything&rsquo;s connected.</p>
+<p>Result: yields a clean result and good enough for now</p>
+<h3 id="comparison">Comparison</h3>
+<p>Shown below are the results for each method &ndash; skipping the most basic cases. Click on the subtitles to check the specific methods. The isometric view is interactive.<label for="sn-a47805faba7c9759e6f4aaf643413799-2" class="sidenote-ref"></label>
+<input type="checkbox" id="sn-a47805faba7c9759e6f4aaf643413799-2" class="sidenote-toggle">
 <span class="sidenote">Click on the small &ldquo;+&rdquo; to expand the view to see the images.</span>
 </p>
+<p>You can replicate the results by running my code available on <a href="https://github.com/vderm/auto_piping">my github here</a>.</p>
 <table>
 	<thead>
 			<tr>
@@ -179,7 +205,7 @@
 			</tr>
 	</tbody>
 </table>
-<details class="callout callout-note">
+<details class="callout callout-wide">
   <summary>Case 5: 2 sinks, mirror split (yz-plane symmetry)</summary>
   <table>
 	<thead>
@@ -271,10 +297,24 @@
 			</tr>
 	</tbody>
 </table>
-<figure class="plot">
-  <iframe src="/blog/2026/automated-piping-and-ducting-a-concept/results_case_005.html" title="Case 5: routed layouts per method" loading="lazy" style="height: 520px"></iframe><figcaption>Case 5: routed layouts per method</figcaption>
-</figure>
-</details><details class="callout callout-note">
+<iframe data-src="/blog/2026/automated-piping-and-ducting-a-concept/results_case_005.html" title="Case 5: routed layouts per method" style="border:0;width:100%;aspect-ratio:1270 / 1030;" loading="lazy"></iframe>
+<script>
+(function () {
+  function load(f) { if (!f.getAttribute("src") || f.getAttribute("src") === "about:blank") f.src = f.dataset.src; }
+  document.addEventListener("toggle", function (e) {
+    var d = e.target;
+    if (d.tagName !== "DETAILS") return;
+    d.querySelectorAll("iframe[data-src]").forEach(function (f) { d.open ? load(f) : (f.src = "about:blank"); });
+  }, true);
+  document.addEventListener("DOMContentLoaded", function () {
+    document.querySelectorAll("iframe[data-src]").forEach(function (f) {
+      var d = f.closest("details"); if (!d || d.open) load(f);
+    });
+  });
+})();
+</script>
+
+</details><details class="callout callout-wide">
   <summary>Case 6: 2 sinks along the same path</summary>
   <table>
 	<thead>
@@ -366,10 +406,9 @@
 			</tr>
 	</tbody>
 </table>
-<figure class="plot">
-  <iframe src="/blog/2026/automated-piping-and-ducting-a-concept/results_case_006.html" title="Case 6: routed layouts per method" loading="lazy" style="height: 520px"></iframe><figcaption>Case 6: routed layouts per method</figcaption>
-</figure>
-</details><details class="callout callout-note">
+<iframe data-src="/blog/2026/automated-piping-and-ducting-a-concept/results_case_006.html" title="Case 6: routed layouts per method" style="border:0;width:100%;aspect-ratio:1270 / 1030;" loading="lazy"></iframe>
+
+</details><details class="callout callout-wide">
   <summary>Case 7: 3 sinks, one per corner</summary>
   <table>
 	<thead>
@@ -461,10 +500,9 @@
 			</tr>
 	</tbody>
 </table>
-<figure class="plot">
-  <iframe src="/blog/2026/automated-piping-and-ducting-a-concept/results_case_007.html" title="Case 7: routed layouts per method" loading="lazy" style="height: 520px"></iframe><figcaption>Case 7: routed layouts per method</figcaption>
-</figure>
-</details><details class="callout callout-note">
+<iframe data-src="/blog/2026/automated-piping-and-ducting-a-concept/results_case_007.html" title="Case 7: routed layouts per method" style="border:0;width:100%;aspect-ratio:1270 / 1030;" loading="lazy"></iframe>
+
+</details><details class="callout callout-wide">
   <summary>Case 8: 3 sinks, one per corner, common riser</summary>
   <table>
 	<thead>
@@ -556,10 +594,9 @@
 			</tr>
 	</tbody>
 </table>
-<figure class="plot">
-  <iframe src="/blog/2026/automated-piping-and-ducting-a-concept/results_case_008.html" title="Case 8: routed layouts per method" loading="lazy" style="height: 520px"></iframe><figcaption>Case 8: routed layouts per method</figcaption>
-</figure>
-</details><details class="callout callout-note">
+<iframe data-src="/blog/2026/automated-piping-and-ducting-a-concept/results_case_008.html" title="Case 8: routed layouts per method" style="border:0;width:100%;aspect-ratio:1270 / 1030;" loading="lazy"></iframe>
+
+</details><details class="callout callout-wide">
   <summary>Case 9: 3 sinks, two along the way, one alone, common riser</summary>
   <table>
 	<thead>
@@ -651,10 +688,9 @@
 			</tr>
 	</tbody>
 </table>
-<figure class="plot">
-  <iframe src="/blog/2026/automated-piping-and-ducting-a-concept/results_case_009.html" title="Case 9: routed layouts per method" loading="lazy" style="height: 520px"></iframe><figcaption>Case 9: routed layouts per method</figcaption>
-</figure>
-</details><details class="callout callout-note">
+<iframe data-src="/blog/2026/automated-piping-and-ducting-a-concept/results_case_009.html" title="Case 9: routed layouts per method" style="border:0;width:100%;aspect-ratio:1270 / 1030;" loading="lazy"></iframe>
+
+</details><details class="callout callout-wide">
   <summary>Case 10: 3 sinks, all along the way</summary>
   <table>
 	<thead>
@@ -746,10 +782,9 @@
 			</tr>
 	</tbody>
 </table>
-<figure class="plot">
-  <iframe src="/blog/2026/automated-piping-and-ducting-a-concept/results_case_010.html" title="Case 10: routed layouts per method" loading="lazy" style="height: 520px"></iframe><figcaption>Case 10: routed layouts per method</figcaption>
-</figure>
-</details><details class="callout callout-note">
+<iframe data-src="/blog/2026/automated-piping-and-ducting-a-concept/results_case_010.html" title="Case 10: routed layouts per method" style="border:0;width:100%;aspect-ratio:1270 / 1030;" loading="lazy"></iframe>
+
+</details><details class="callout callout-wide">
   <summary>Case 11: 1 sink behind a wall box</summary>
   <table>
 	<thead>
@@ -841,10 +876,9 @@
 			</tr>
 	</tbody>
 </table>
-<figure class="plot">
-  <iframe src="/blog/2026/automated-piping-and-ducting-a-concept/results_case_011.html" title="Case 11: routed layouts per method" loading="lazy" style="height: 520px"></iframe><figcaption>Case 11: routed layouts per method</figcaption>
-</figure>
-</details><details class="callout callout-note">
+<iframe data-src="/blog/2026/automated-piping-and-ducting-a-concept/results_case_011.html" title="Case 11: routed layouts per method" style="border:0;width:100%;aspect-ratio:1270 / 1030;" loading="lazy"></iframe>
+
+</details><details class="callout callout-wide">
   <summary>Case 12: 2 sinks behind a wall box</summary>
   <table>
 	<thead>
@@ -936,10 +970,9 @@
 			</tr>
 	</tbody>
 </table>
-<figure class="plot">
-  <iframe src="/blog/2026/automated-piping-and-ducting-a-concept/results_case_012.html" title="Case 12: routed layouts per method" loading="lazy" style="height: 520px"></iframe><figcaption>Case 12: routed layouts per method</figcaption>
-</figure>
-</details><details class="callout callout-note">
+<iframe data-src="/blog/2026/automated-piping-and-ducting-a-concept/results_case_012.html" title="Case 12: routed layouts per method" style="border:0;width:100%;aspect-ratio:1270 / 1030;" loading="lazy"></iframe>
+
+</details><details class="callout callout-wide">
   <summary>Case 13: bathroom (3 fixtures), riser up through one floor slab</summary>
   <table>
 	<thead>
@@ -1031,10 +1064,9 @@
 			</tr>
 	</tbody>
 </table>
-<figure class="plot">
-  <iframe src="/blog/2026/automated-piping-and-ducting-a-concept/results_case_013.html" title="Case 13: routed layouts per method" loading="lazy" style="height: 520px"></iframe><figcaption>Case 13: routed layouts per method</figcaption>
-</figure>
-</details><details class="callout callout-note">
+<iframe data-src="/blog/2026/automated-piping-and-ducting-a-concept/results_case_013.html" title="Case 13: routed layouts per method" style="border:0;width:100%;aspect-ratio:1270 / 1030;" loading="lazy"></iframe>
+
+</details><details class="callout callout-wide">
   <summary>Case 14: bathroom over bathroom (6 fixtures), single riser through two slabs</summary>
   <table>
 	<thead>
@@ -1126,10 +1158,9 @@
 			</tr>
 	</tbody>
 </table>
-<figure class="plot">
-  <iframe src="/blog/2026/automated-piping-and-ducting-a-concept/results_case_014.html" title="Case 14: routed layouts per method" loading="lazy" style="height: 520px"></iframe><figcaption>Case 14: routed layouts per method</figcaption>
-</figure>
-</details><details class="callout callout-note">
+<iframe data-src="/blog/2026/automated-piping-and-ducting-a-concept/results_case_014.html" title="Case 14: routed layouts per method" style="border:0;width:100%;aspect-ratio:1270 / 1030;" loading="lazy"></iframe>
+
+</details><details class="callout callout-wide">
   <summary>Case 15: bathroom x3 stacked (9 fixtures), single riser through three slabs</summary>
   <table>
 	<thead>
@@ -1221,10 +1252,9 @@
 			</tr>
 	</tbody>
 </table>
-<figure class="plot">
-  <iframe src="/blog/2026/automated-piping-and-ducting-a-concept/results_case_015.html" title="Case 15: routed layouts per method" loading="lazy" style="height: 520px"></iframe><figcaption>Case 15: routed layouts per method</figcaption>
-</figure>
-</details><details class="callout callout-note">
+<iframe data-src="/blog/2026/automated-piping-and-ducting-a-concept/results_case_015.html" title="Case 15: routed layouts per method" style="border:0;width:100%;aspect-ratio:1270 / 1030;" loading="lazy"></iframe>
+
+</details><details class="callout callout-wide">
   <summary>Case 16: mirrored units sharing one riser (14 fixtures, 2 floors), extended slab</summary>
   <table>
 	<thead>
@@ -1316,10 +1346,9 @@
 			</tr>
 	</tbody>
 </table>
-<figure class="plot">
-  <iframe src="/blog/2026/automated-piping-and-ducting-a-concept/results_case_016.html" title="Case 16: routed layouts per method" loading="lazy" style="height: 520px"></iframe><figcaption>Case 16: routed layouts per method</figcaption>
-</figure>
-</details><details class="callout callout-note">
+<iframe data-src="/blog/2026/automated-piping-and-ducting-a-concept/results_case_016.html" title="Case 16: routed layouts per method" style="border:0;width:100%;aspect-ratio:1270 / 1030;" loading="lazy"></iframe>
+
+</details><details class="callout callout-wide">
   <summary>Case 17: one bathroom, fixtures on 3 walls, pipe routes around a partition</summary>
   <table>
 	<thead>
@@ -1411,10 +1440,9 @@
 			</tr>
 	</tbody>
 </table>
-<figure class="plot">
-  <iframe src="/blog/2026/automated-piping-and-ducting-a-concept/results_case_017.html" title="Case 17: routed layouts per method" loading="lazy" style="height: 520px"></iframe><figcaption>Case 17: routed layouts per method</figcaption>
-</figure>
-</details><details class="callout callout-note">
+<iframe data-src="/blog/2026/automated-piping-and-ducting-a-concept/results_case_017.html" title="Case 17: routed layouts per method" style="border:0;width:100%;aspect-ratio:1270 / 1030;" loading="lazy"></iframe>
+
+</details><details class="callout callout-wide">
   <summary>Case 18: corridor main, 4 units off both sides (12 fixtures), walls with sleeves</summary>
   <table>
 	<thead>
@@ -1506,12 +1534,78 @@
 			</tr>
 	</tbody>
 </table>
-<figure class="plot">
-  <iframe src="/blog/2026/automated-piping-and-ducting-a-concept/results_case_018.html" title="Case 18: routed layouts per method" loading="lazy" style="height: 520px"></iframe><figcaption>Case 18: routed layouts per method</figcaption>
-</figure>
+<iframe data-src="/blog/2026/automated-piping-and-ducting-a-concept/results_case_018.html" title="Case 18: routed layouts per method" style="border:0;width:100%;aspect-ratio:1270 / 1030;" loading="lazy"></iframe>
+
 </details><h2 id="future-direction">Future Direction</h2>
 <p>The Hierarchical approach is quite good, the only thing left to do is to have a way to pin down rooms as following a template (typical rooms) &ndash; can also be mirrored. This way, we force the layout inside these rooms to be all the same; this also reduces the search space since we have fewer loose parameters. This property can be read from the BIM or IDF file or we can have an interactive way of setting this up quickly.</p>
-<p>The examples in here are toy examples. I didn&rsquo;t include the diversity factors or any complex sizing or pressure loss calculations. That would come next.</p>
+<p>The examples in here are toy examples. I didn&rsquo;t include the diversity factors or any complex sizing or pressure loss calculations. That would come next. Sizing would feed back into routing by weighing each segment by its flow. Drains would add a monotonicity constraint since waste water flows due to gravity, so this piping can only slope downwards. Recirculated hot water turns the tree into a loop. And ducts would need a correction to obstacles to inflate them to match the duct size, and so on and so forth.</p>
+<h2 id="further-reading">Further reading</h2>
+<h3 id="the-two-papers-this-work-leans-on">The two papers this work leans on</h3>
+<ul>
+<li>Müller-Hannemann, M. (2015). Generalized Hanan grids for geometric Steiner trees in uniform orientation metrics. In A. S. Schulz et al. (Eds.), <em>Gems of Combinatorial Optimization and Graph Algorithms</em> (pp. 37–47). Springer. <a href="https://doi.org/10.1007/978-3-319-24971-1_4">https://doi.org/10.1007/978-3-319-24971-1_4</a>
+A short survey of why many geometric network problems reduce to a Steiner tree on a finite grid. Its theorems are why a coarse grid of terminal and obstacle-face coordinates is enough, with no voxels.</li>
+<li>Li, L., &amp; Young, E. F. Y. (2008). Obstacle-avoiding rectilinear Steiner tree construction. <em>Proc. IEEE/ACM International Conference on Computer-Aided Design (ICCAD)</em>.
+A maze router on the Hanan grid that keeps every tied shortest path and only picks among them at the end (MST + pruning), then removes U-shaped detours. It addresses the &ldquo;first connection decides everything&rdquo; problem that greedy growth has.</li>
+</ul>
+<h3 id="hanan-grids-why-a-coarse-grid-is-enough">Hanan grids: why a coarse grid is enough</h3>
+<ul>
+<li>Hanan, M. (1966). On Steiner&rsquo;s problem with rectilinear distance. <em>SIAM J. Appl. Math.</em> 14, 255–265.
+The original result: some shortest rectilinear Steiner tree has all its branch points on the grid through the terminals.</li>
+<li>Snyder, T. L. (1992). On the exact location of Steiner points in general dimension. <em>SIAM J. Comput.</em> 21(1), 163–180.
+Extends Hanan&rsquo;s result to <em>d</em> dimensions, which covers 3-D piping.</li>
+<li>Du, D.-Z., &amp; Hwang, F. (1992). Reducing the Steiner problem in a normed space. <em>SIAM J. Comput.</em> 21(6), 1001–1007.
+A much shorter proof of the <em>d</em>-dimensional result.</li>
+<li>Zachariasen, M. (2001). A catalog of Hanan grid problems. <em>Networks</em> 38, 76–83.
+Variants where a Hanan-type grid still applies: weighted regions, group Steiner trees, Manhattan networks, facility location.</li>
+</ul>
+<h3 id="complexity-why-heuristics">Complexity: why heuristics</h3>
+<ul>
+<li>Garey, M., &amp; Johnson, D. (1977). The rectilinear Steiner tree problem is NP-complete. <em>SIAM J. Appl. Math.</em> 32, 826–834.</li>
+<li>Karp, R. M. (1972). Reducibility among combinatorial problems. In R. E. Miller &amp; J. W. Thatcher (Eds.), <em>Complexity of Computer Computations</em> (pp. 85–103). Plenum Press.</li>
+<li>Bern, M. W., &amp; Plassmann, P. E. (1989). The Steiner problem with edge lengths 1 and 2. <em>Inf. Process. Lett.</em> 32(4), 171–176.</li>
+<li>Borradaile, G., Klein, P. N., &amp; Mathieu, C. (2009). An O(n log n) approximation scheme for Steiner tree in planar graphs. <em>ACM Trans. Algorithms</em> 5(3).</li>
+<li>Müller-Hannemann, M., &amp; Schulze, A. (2007). Hardness and approximation of octilinear Steiner trees. <em>Int. J. Comput. Geom. Appl.</em> 17(3), 231–260.</li>
+<li>Brazil, M., &amp; Zachariasen, M. (2014). The uniform orientation Steiner tree problem is NP-hard. <em>Int. J. Comput. Geom. Appl.</em> 24(2), 87–106.</li>
+</ul>
+<h3 id="obstacles-hard-and-soft">Obstacles, hard and soft</h3>
+<ul>
+<li>Müller-Hannemann, M., &amp; Peyer, S. (2003). Approximation of rectilinear Steiner trees with length restrictions on obstacles. In <em>Algorithms and Data Structures (WADS 2003)</em>, LNCS 2748, 207–218. Springer.</li>
+<li>Müller-Hannemann, M., &amp; Schulze, A. (2006). Approximation of octilinear Steiner trees constrained by hard and soft obstacles. In <em>Algorithm Theory (SWAT 2006)</em>, LNCS 4059, 242–254. Springer.
+These two show that <em>soft</em> obstacles (ones you may cross at a cost) break the Hanan-grid guarantee. That matters for ducts and clearance zones.</li>
+</ul>
+<h3 id="books-and-history">Books and history</h3>
+<ul>
+<li>Hwang, F. K., Richards, D. S., &amp; Winter, P. (1992). <em>The Steiner Tree Problem.</em> Annals of Discrete Mathematics 53. North-Holland.</li>
+<li>Prömel, H., &amp; Steger, A. (2002). <em>The Steiner Tree Problem: A Tour through Graphs, Algorithms, and Complexity.</em> Vieweg.</li>
+<li>Lengauer, T. (1990). <em>Combinatorial Algorithms for Integrated Circuit Layout.</em> Wiley.</li>
+<li>Brazil, M., Graham, R. L., Thomas, D. A., &amp; Zachariasen, M. (2014). On the history of the Euclidean Steiner tree problem. <em>Arch. Hist. Exact Sci.</em> 68, 327–354.</li>
+</ul>
+<h3 id="beyond-right-angles-only-if-45-runs-are-ever-allowed">Beyond right angles (only if 45° runs are ever allowed)</h3>
+<ul>
+<li>Brazil, M., Thomas, D. A., &amp; Winter, P. (2000). Minimum networks in uniform orientation metrics. <em>SIAM J. Comput.</em> 30(5), 1579–1593.</li>
+<li>Lee, D. T., &amp; Shen, C. F. (1996). The Steiner minimal tree problem in the λ-geometry plane. In <em>Algorithms and Computation (ISAAC 1996)</em>, LNCS 1178, 247–255. Springer.</li>
+<li>Lin, G. H., &amp; Xue, G. (2000). Reducing the Steiner problem in four uniform orientations. <em>Networks</em> 35(4), 287–301.</li>
+<li>Yan, G. Y., Albrecht, A. A., Young, G. H. F., &amp; Wong, C. K. (1997). The Steiner tree problem in orientation metrics. <em>J. Comput. Syst. Sci.</em> 55, 529–546.</li>
+</ul>
+<h3 id="obstacle-avoiding-routing-in-chip-design">Obstacle-avoiding routing in chip design</h3>
+<p>Chip designers solve the same problem for wires: right-angle routing around blockages.</p>
+<ul>
+<li>Clarkson, K. L., Kapoor, S., &amp; Vaidya, P. M. (1987). Rectilinear shortest paths through polygonal obstacles in O(n log² n). <em>Proc. ACM Symposium on Computational Geometry</em>, 251–257.</li>
+<li>Wu, Y. F., Widmayer, P., Schlag, M. D. F., &amp; Wong, C. K. (1987). Rectilinear shortest paths and minimum spanning trees in the presence of rectilinear obstacles. <em>IEEE Trans. Computer-Aided Design</em> 36(3), 321–331.</li>
+<li>Ganley, J., &amp; Cohoon, J. P. (1994). Routing a multi-terminal critical net: Steiner tree construction in the presence of obstacles. <em>Proc. International Symposium on Circuits and Systems</em>, 113–116.</li>
+<li>Zheng, S. Q., Lim, J. S., &amp; Iyengar, S. S. (1996). Finding obstacle-avoiding shortest paths using implicit connection graphs. <em>IEEE Trans. Computer-Aided Design</em> 15(1), 103–110.</li>
+<li>Yang, Y., Zhu, Q., Jing, T., Hong, X., &amp; Wang, Y. (2003). Rectilinear Steiner minimal tree among obstacles. <em>Proc. IEEE ASICON</em>, 348–351.</li>
+<li>Wu, H., Feng, Z., Jing, T., Hong, X., Yang, Y., Yu, G., Hu, X., &amp; Yan, G. (2004). FORst: A 3-step heuristic for obstacle-avoiding rectilinear Steiner minimal tree construction. <em>Journal of Information and Computational Science</em>, 107–116.</li>
+<li>Zhou, H. (2004). Efficient Steiner tree construction based on spanning graphs. <em>IEEE Trans. Computer-Aided Design</em> 23(5), 704–710.</li>
+<li>Wu, H., Jing, T., Hong, X., Feng, Z., Hu, X., &amp; Yan, G. (2005). An-OARSMan: Obstacle-avoiding routing tree construction with good length performance. <em>Proc. ASP-DAC</em>, 7–12.</li>
+<li>Shen, Z., Chu, C., &amp; Li, Y. (2005). Efficient rectilinear Steiner tree construction with rectilinear blockages. <em>Proc. ICCD</em>, 38–44.</li>
+<li>Shi, Y., Jing, T., He, L., Feng, Z., &amp; Hong, X. (2006). CDCTree: Novel obstacle-avoiding routing tree construction based on current driven circuit model. <em>Proc. ASP-DAC</em>.</li>
+<li>Feng, Z., Hu, Y., Jing, T., Hong, X., Hu, X., &amp; Yan, G. (2006). An O(n log n) algorithm for obstacle-avoiding routing tree construction in the λ-geometry plane. <em>Proc. ISPD</em>, 48–55.</li>
+<li>Wu, P. C., Gao, J. R., &amp; Wang, T. C. (2007). A fast and stable algorithm for obstacle-avoiding rectilinear Steiner minimal tree construction. <em>Proc. ASP-DAC</em>, 262–267.</li>
+<li>Hentschke, R., Narasimham, J., Johann, M., &amp; Reis, R. (2007). Maze routing Steiner trees with effective critical sink optimization. <em>Proc. ISPD</em>.</li>
+<li>Lin, C. W., Chen, S. Y., Li, C. F., Chang, Y. W., &amp; Yang, C. L. (2007). Efficient obstacle-avoiding rectilinear Steiner tree construction. <em>Proc. ISPD</em>.
+The previous best result that Li &amp; Young (2008) compare against. Its &ldquo;U-shape&rdquo; refinement is close to the corridor merge idea.</li>
+</ul>
 
     </div>
 
@@ -1528,9 +1622,21 @@
       <ul>
         <li><a href="#tests">Tests</a></li>
         <li><a href="#approaches">Approaches</a></li>
+        <li><a href="#comparison">Comparison</a></li>
       </ul>
     </li>
     <li><a href="#future-direction">Future Direction</a></li>
+    <li><a href="#further-reading">Further reading</a>
+      <ul>
+        <li><a href="#the-two-papers-this-work-leans-on">The two papers this work leans on</a></li>
+        <li><a href="#hanan-grids-why-a-coarse-grid-is-enough">Hanan grids: why a coarse grid is enough</a></li>
+        <li><a href="#complexity-why-heuristics">Complexity: why heuristics</a></li>
+        <li><a href="#obstacles-hard-and-soft">Obstacles, hard and soft</a></li>
+        <li><a href="#books-and-history">Books and history</a></li>
+        <li><a href="#beyond-right-angles-only-if-45-runs-are-ever-allowed">Beyond right angles (only if 45° runs are ever allowed)</a></li>
+        <li><a href="#obstacle-avoiding-routing-in-chip-design">Obstacle-avoiding routing in chip design</a></li>
+      </ul>
+    </li>
   </ul>
 </nav>
 
@@ -1543,12 +1649,10 @@
 <script defer src="/js/toc-active.min.f43a91a4c1a5d91c50b67c3834820e08267313b3676beda97fe6e17fb094ee4e.js" integrity="sha256-9DqRpMGl2RxQtnw4NIIOCCZzE7Nna&#43;2pf&#43;bhf7CU7k4="></script>
 
 
-<script defer src="/js/toc-dim.min.eaf0e0e6d7e3b3bcfeb9a3e067812eb18051201ec696c95f6d0fd14a89f28ec5.js" integrity="sha256-6vDg5tfjs7z&#43;uaPgZ4EusYBRIB7GlslfbQ/RSonyjsU="></script>
 
 
+<script defer src="/js/wide-callouts.min.d3a52c6e1d67f49b3f0c054a04bca15c93c700f606810d37af581e92aa197f97.js" integrity="sha256-06Usbh1n9Js/DAVKBLyhXJPHAPYGgQ03r1gekqoZf5c="></script>
 
-
-<script defer src="/js/lightbox.min.a9e1dd65e7a1a92f6666f3abab247dbf40f2176efafd97b0b6866d4151981dc0.js" integrity="sha256-qeHdZeehqS9mZvOrqyR9v0DyF276/ZewtoZtQVGYHcA="></script>
 
 
 

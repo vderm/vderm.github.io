@@ -2,9 +2,22 @@
 title: "Automated Piping and Ducting: a Concept"
 date: 2026-12-28
 slug: "automated-piping-and-ducting-a-concept"
+tags: ["backend", "hvac"]
 author: "Vasken Dermardiros"
+math: true
 draft: false
 ---
+
+```
++------------------------------------------------------------+
+| PROJECT TAG                                                |
++------------------------------------------------------------+
+| Project : auto_piping                                      |
+| Started : December 28, 2026                                |
+| Status  : Prototype                                        |
+| Repo    : https://github.com/vderm/auto_piping             |
++------------------------------------------------------------+
+```
 
 ## MEP Consultancy Tooling
 
@@ -44,7 +57,9 @@ We have a source and a bunch of sinks (pun intended). We have to feed each sink 
 
 The test cases include approaches to see how pipes are placed on a Manhattan-type grid, how symmetries are handled, how strings of sinks are handled, how obstacles are avoided and if we can have simpler installations. The pictures should be self-evident.{{< sn >}}Click on the small "+" to expand the view to see the images.{{< /sn >}}
 
-> [!note]- Basic
+> [!wide]- Basic
+> These are cases that should be trivial to solve. What we're looking for is to have nice straight lines and have a common trunk as much as possible.
+>
 > ![1. straight pipe](setup_case_001.webp)
 > 
 > ![2. straight diagonal pipe](setup_case_002.webp)
@@ -65,7 +80,8 @@ The test cases include approaches to see how pipes are placed on a Manhattan-typ
 > 
 > ![10. 3 sinks, all along the way](setup_case_010.webp)
 
-> [!note]- Obstacles
+> [!wide]- Obstacles
+> Making it a little more realistic by adding in obstacles where we shouldn't have any piping going through. We can expand the obstacles to fill up the occupied room space to force the pipes into the wall cavities.
 > 
 > ![11. 1 sink behind a wall box](setup_case_011.webp)
 > 
@@ -73,7 +89,9 @@ The test cases include approaches to see how pipes are placed on a Manhattan-typ
 > 
 > ![13. bathroom (3 fixtures), riser up through one floor slab](setup_case_013.webp)
  
-> [!note]- Multi-Level
+> [!wide]- Multi-Level
+> In these test cases, we're expanding to have sinks on multiple floors or multiple rooms emulating a more realistic piping requirement.
+>
 > ![14. bathroom over bathroom (6 fixtures), single riser through two slabs](setup_case_014.webp)
 > 
 > ![15. bathroom x3 stacked (9 fixtures), single riser through three slabs](setup_case_015.webp)
@@ -86,18 +104,54 @@ The test cases include approaches to see how pipes are placed on a Manhattan-typ
 
 ### Approaches
 
-1. **Full-optimization**: let the pipes be free! So routing can take any shape. Not being in a Manhattan grid is through penalizing the number of elbows used. There's no hard constraint or constraints through design. Obstacles are also a penalty. Use of jax and gradients to minimize the loss.
-    - Result: although mathematically general, since constraints are soft, this doesn't find the optimal approach and doesn't handle stringed sinks well. It's impossible to force symmetries.
-2. **Sequential A-star on a generalized Hanan grid**: force the problem onto a Manhattan layout with shared trunks and use of box obstacles. This is a rectilinear Steiner tree routing approach. It's discrete, there are no gradients, and it can simply be enumerated.
-    - Result: much faster that previous method (even without parallelization tricks) since the feasible space is greatly reduced. Still can't force symmetries or to have a way to maintain a "draft" corridor branch.
-3. **Method 2 + corridor merge**: the previous method worked alright but when we design piping, we like to do broad strokes for the corridors and do the final connections later. So this approach was to replicate that. Have a method to detect corridors, have a "lane" for that, and then branch from there.
-    - Result: the corridors look good, but the final branch connections are just ok. For cases of the same arrangement on multiple floors, each floor can have a unique arrangement. Typically, engineers like to copy the design over since it simplifies construction.
-4. **Bend-aware A-star**: adding in more heuristics, by including the bends in the problem, can we nudge the search to simplify the final part of the delivery?
-    - Result: sort of worked better. The final delivery is simpler with more straight pipes and simple tap-offs.
-5. **Hierarchical**: group sinks together and progressively split them such that the groups behave as a single aggregated sink, so piping would be basically straight and simple to feed it. Runners are designed using the Bend-aware A-star method and as we get closer to a sink, the grouping is split.
-    - Result: yields a clean result and good enough for now
+All the approaches start with a shared optimization function and add in other factors. We basically want to connect everything with the least amount of piping while trying to keep them on a grid:
+
+$$
+J(T) = \underbrace{\sum_{e \in T} \lVert e \rVert_1}_{L(T)} \;+\; \lambda_f \left(n_\text{elbow} + n_\text{tee}\right) \;+\; \lambda_v \, L^{xy}_\text{tap}(T)
+$$
+
+Where:
+
+- $L(T)$: total centreline length; L1 because segments are axis-aligned
+- $n_{elbow}$, $n_{tee}$: fitting counts, elbows and tees
+- $L_{tap}^{xy}$: horizontal length of the last segment into each fixture, i.e. prefer fixtures fed by a vertical drop/rise instead of a sideways jog
+- $λ_f$ = $λ_v$ = 0.3 (metres of pipe per fitting / per metre of horizontal tap): placeholders, not derived from K-factors or cost. Basically assuming an equivalent distance per fitting.
+
+#### 1. Full-optimization
+
+Let the pipes be free! So routing can take any shape. Not being in a Manhattan grid is through penalizing non-axis aligned segments. There's no hard constraint or constraints through design. Obstacles are not considered, so pipes can go right through them. Use of jax and gradients to minimize the loss.
+
+Result: although mathematically general, since constraints are soft, this doesn't find the optimal approach and doesn't handle stringed sinks well. It's impossible to force symmetries.
+
+#### 2. Sequential A* on a generalized Hanan grid
+
+Force the problem onto a Manhattan layout with shared trunks and use of box obstacles. This is an obstacle-avoiding rectilinear Steiner tree routing approach.{{< sn >}}NP-hard until AI proves that NP-hard isn't actually a thing.{{< /sn >}} It's discrete, there are no gradients, and the heuristic approach can simply be enumerated. The 2D-with-obstacles approach is proven to be optimal, the 3d-with-obstacles approach may not be optimal, but I'm an engineer and "good enough" is *good enough*. It's an A* method, so we start the tree at the source and connect each sink to the nearest point already on the tree. Try every sink and keep the shortest. There's a small tie-breaker to choose a more popular lane.
+
+Result: much faster that previous method (even without parallelization tricks) since the feasible space is greatly reduced. Still can't force symmetries or to have a way to maintain a "draft" corridor branch.
+
+#### 3. Method 2 + corridor merge
+
+The previous method worked alright but when we design piping, we like to do broad strokes for the corridors and do the final connections later. So this approach was to replicate that. Have a method to detect corridors, have a "lane" for that, and then branch from there.
+
+Result: the corridors look good, but the final branch connections are just ok. For cases of the same arrangement on multiple floors, each floor can have a unique arrangement. Typically, engineers like to copy the design over since it simplifies construction.
+
+#### 4. Bend-aware A*
+
+Adding in more heuristics, by including the bends in the problem while it's being solved, not just in $J$, can we nudge the search to simplify the final part of the delivery?
+
+Result: sort of worked better. The final delivery is simpler with more straight pipes and simple tap-offs.
+
+#### 5. Hierarchical
+
+Group sinks together and progressively split them such that the groups behave as a single aggregated sink, so piping would be basically straight and simple to feed it. Runners are designed using the Bend-aware A-star method and as we get closer to a sink, the grouping is split. This is mirroring how a designer would do it, start with the corridor and go down the hierarchy until everything's connected.
+
+Result: yields a clean result and good enough for now
+
+### Comparison
 
 Shown below are the results for each method -- skipping the most basic cases. Click on the subtitles to check the specific methods. The isometric view is interactive.{{< sn >}}Click on the small "+" to expand the view to see the images.{{< /sn >}}
+
+You can replicate the results by running my code available on [my github here](https://github.com/vderm/auto_piping).
 
   
 
@@ -109,7 +163,7 @@ Shown below are the results for each method -- skipping the most basic cases. Cl
 | Bend-aware A* (B) | 14/14 | 0.89 | 321.10 | 97 | 8 |
 | Hierarchical (C) | 14/14 | 4.15 | 315.00 | 89 | 5 |
 
-> [!note]- Case 5: 2 sinks, mirror split (yz-plane symmetry)
+> [!wide]- Case 5: 2 sinks, mirror split (yz-plane symmetry)
 > | Method | time s | length m | elbows | tees | score | turns/path (mean) | turns/path (max) | z levels | horiz. tap m | % over LB | clear |
 > |---|---|---|---|---|---|---|---|---|---|---|---|
 > | Continuous (JAX, 1 manifold) | 0.62 | **32.00** | **1** | **1** | **38.60** | **2.00** | **2** | 2 | **20.00** | **0.0** | yes |
@@ -120,7 +174,7 @@ Shown below are the results for each method -- skipping the most basic cases. Cl
 >
 > {{< plot src="results_case_005.plot" title="Case 5: routed layouts per method" >}}
 
-> [!note]- Case 6: 2 sinks along the same path
+> [!wide]- Case 6: 2 sinks along the same path
 > | Method | time s | length m | elbows | tees | score | turns/path (mean) | turns/path (max) | z levels | horiz. tap m | % over LB | clear |
 > |---|---|---|---|---|---|---|---|---|---|---|---|
 > | Continuous (JAX, 1 manifold) | 0.51 | **23.00** | **2** | **1** | **24.20** | 2.50 | 3 | 2 | **1.00** | **0.0** | yes |
@@ -131,7 +185,7 @@ Shown below are the results for each method -- skipping the most basic cases. Cl
 >
 > {{< plot src="results_case_006.plot" title="Case 6: routed layouts per method" >}}
 
-> [!note]- Case 7: 3 sinks, one per corner
+> [!wide]- Case 7: 3 sinks, one per corner
 > | Method | time s | length m | elbows | tees | score | turns/path (mean) | turns/path (max) | z levels | horiz. tap m | % over LB | clear |
 > |---|---|---|---|---|---|---|---|---|---|---|---|
 > | Continuous (JAX, 1 manifold) | 0.55 | **30.00** | **0** | **1** | **39.30** | **0.00** | **0** | **1** | **30.00** | **0.0** | yes |
@@ -142,7 +196,7 @@ Shown below are the results for each method -- skipping the most basic cases. Cl
 >
 > {{< plot src="results_case_007.plot" title="Case 7: routed layouts per method" >}}
 
-> [!note]- Case 8: 3 sinks, one per corner, common riser
+> [!wide]- Case 8: 3 sinks, one per corner, common riser
 > | Method | time s | length m | elbows | tees | score | turns/path (mean) | turns/path (max) | z levels | horiz. tap m | % over LB | clear |
 > |---|---|---|---|---|---|---|---|---|---|---|---|
 > | Continuous (JAX, 1 manifold) | 0.60 | **33.00** | **0** | **1** | **42.30** | **1.00** | **1** | **1** | **30.00** | **0.0** | yes |
@@ -153,7 +207,7 @@ Shown below are the results for each method -- skipping the most basic cases. Cl
 >
 > {{< plot src="results_case_008.plot" title="Case 8: routed layouts per method" >}}
 
-> [!note]- Case 9: 3 sinks, two along the way, one alone, common riser
+> [!wide]- Case 9: 3 sinks, two along the way, one alone, common riser
 > | Method | time s | length m | elbows | tees | score | turns/path (mean) | turns/path (max) | z levels | horiz. tap m | % over LB | clear |
 > |---|---|---|---|---|---|---|---|---|---|---|---|
 > | Continuous (JAX, 1 manifold) | 0.54 | 32.00 | 1 | **1** | 38.90 | 1.67 | 2 | 2 | **21.00** | 45.5 | yes |
@@ -164,7 +218,7 @@ Shown below are the results for each method -- skipping the most basic cases. Cl
 >
 > {{< plot src="results_case_009.plot" title="Case 9: routed layouts per method" >}}
 
-> [!note]- Case 10: 3 sinks, all along the way
+> [!wide]- Case 10: 3 sinks, all along the way
 > | Method | time s | length m | elbows | tees | score | turns/path (mean) | turns/path (max) | z levels | horiz. tap m | % over LB | clear |
 > |---|---|---|---|---|---|---|---|---|---|---|---|
 > | Continuous (JAX, 1 manifold) | 0.58 | 14.00 | **1** | **1** | **15.20** | 1.67 | 2 | 2 | **2.00** | 7.7 | yes |
@@ -175,7 +229,7 @@ Shown below are the results for each method -- skipping the most basic cases. Cl
 >
 > {{< plot src="results_case_010.plot" title="Case 10: routed layouts per method" >}}
 
-> [!note]- Case 11: 1 sink behind a wall box
+> [!wide]- Case 11: 1 sink behind a wall box
 > | Method | time s | length m | elbows | tees | score | turns/path (mean) | turns/path (max) | z levels | horiz. tap m | % over LB | clear |
 > |---|---|---|---|---|---|---|---|---|---|---|---|
 > | Continuous (JAX, 1 manifold) | 0.33 | 10.00 | 0 | 1 | 11.60 | 0.00 | 0 | 1 | 4.32 | 0.0 | **HITS** |
@@ -186,7 +240,7 @@ Shown below are the results for each method -- skipping the most basic cases. Cl
 >
 > {{< plot src="results_case_011.plot" title="Case 11: routed layouts per method" >}}
 
-> [!note]- Case 12: 2 sinks behind a wall box
+> [!wide]- Case 12: 2 sinks behind a wall box
 > | Method | time s | length m | elbows | tees | score | turns/path (mean) | turns/path (max) | z levels | horiz. tap m | % over LB | clear |
 > |---|---|---|---|---|---|---|---|---|---|---|---|
 > | Continuous (JAX, 1 manifold) | 0.52 | 14.00 | 0 | 1 | 15.50 | 0.50 | 1 | 1 | 4.00 | 0.0 | **HITS** |
@@ -197,7 +251,7 @@ Shown below are the results for each method -- skipping the most basic cases. Cl
 >
 > {{< plot src="results_case_012.plot" title="Case 12: routed layouts per method" >}}
 
-> [!note]- Case 13: bathroom (3 fixtures), riser up through one floor slab
+> [!wide]- Case 13: bathroom (3 fixtures), riser up through one floor slab
 > | Method | time s | length m | elbows | tees | score | turns/path (mean) | turns/path (max) | z levels | horiz. tap m | % over LB | clear |
 > |---|---|---|---|---|---|---|---|---|---|---|---|
 > | Continuous (JAX, 1 manifold) | 0.57 | 11.39 | 4 | 1 | 12.89 | 3.67 | 4 | 2 | 0.02 | 12.8 | **HITS** |
@@ -208,7 +262,7 @@ Shown below are the results for each method -- skipping the most basic cases. Cl
 >
 > {{< plot src="results_case_013.plot" title="Case 13: routed layouts per method" >}}
 
-> [!note]- Case 14: bathroom over bathroom (6 fixtures), single riser through two slabs
+> [!wide]- Case 14: bathroom over bathroom (6 fixtures), single riser through two slabs
 > | Method | time s | length m | elbows | tees | score | turns/path (mean) | turns/path (max) | z levels | horiz. tap m | % over LB | clear |
 > |---|---|---|---|---|---|---|---|---|---|---|---|
 > | Continuous (JAX, 1 manifold) | 0.68 | 22.10 | 5 | 1 | 24.20 | 3.33 | 4 | 2 | 1.00 | 68.7 | **HITS** |
@@ -219,7 +273,7 @@ Shown below are the results for each method -- skipping the most basic cases. Cl
 >
 > {{< plot src="results_case_014.plot" title="Case 14: routed layouts per method" >}}
 
-> [!note]- Case 15: bathroom x3 stacked (9 fixtures), single riser through three slabs
+> [!wide]- Case 15: bathroom x3 stacked (9 fixtures), single riser through three slabs
 > | Method | time s | length m | elbows | tees | score | turns/path (mean) | turns/path (max) | z levels | horiz. tap m | % over LB | clear |
 > |---|---|---|---|---|---|---|---|---|---|---|---|
 > | Continuous (JAX, 1 manifold) | 0.99 | 36.40 | 8 | 1 | 39.10 | 3.56 | 4 | 2 | 0.00 | 126.1 | **HITS** |
@@ -230,7 +284,7 @@ Shown below are the results for each method -- skipping the most basic cases. Cl
 >
 > {{< plot src="results_case_015.plot" title="Case 15: routed layouts per method" >}}
 
-> [!note]- Case 16: mirrored units sharing one riser (14 fixtures, 2 floors), extended slab
+> [!wide]- Case 16: mirrored units sharing one riser (14 fixtures, 2 floors), extended slab
 > | Method | time s | length m | elbows | tees | score | turns/path (mean) | turns/path (max) | z levels | horiz. tap m | % over LB | clear |
 > |---|---|---|---|---|---|---|---|---|---|---|---|
 > | Continuous (JAX, 1 manifold) | 1.89 | 56.10 | 11 | 1 | 61.50 | 2.64 | 3 | 2 | 6.00 | 259.6 | **HITS** |
@@ -241,7 +295,7 @@ Shown below are the results for each method -- skipping the most basic cases. Cl
 >
 > {{< plot src="results_case_016.plot" title="Case 16: routed layouts per method" >}}
 
-> [!note]- Case 17: one bathroom, fixtures on 3 walls, pipe routes around a partition
+> [!wide]- Case 17: one bathroom, fixtures on 3 walls, pipe routes around a partition
 > | Method | time s | length m | elbows | tees | score | turns/path (mean) | turns/path (max) | z levels | horiz. tap m | % over LB | clear |
 > |---|---|---|---|---|---|---|---|---|---|---|---|
 > | Continuous (JAX, 1 manifold) | 0.58 | 10.48 | 6 | 1 | 12.59 | 4.33 | 5 | 2 | 0.03 | 26.3 | **HITS** |
@@ -252,7 +306,7 @@ Shown below are the results for each method -- skipping the most basic cases. Cl
 >
 > {{< plot src="results_case_017.plot" title="Case 17: routed layouts per method" >}}
 
-> [!note]- Case 18: corridor main, 4 units off both sides (12 fixtures), walls with sleeves
+> [!wide]- Case 18: corridor main, 4 units off both sides (12 fixtures), walls with sleeves
 > | Method | time s | length m | elbows | tees | score | turns/path (mean) | turns/path (max) | z levels | horiz. tap m | % over LB | clear |
 > |---|---|---|---|---|---|---|---|---|---|---|---|
 > | Continuous (JAX, 1 manifold) | 1.53 | 82.95 | 20 | 1 | 94.05 | 3.58 | 4 | 2 | 16.00 | 371.3 | **HITS** |
@@ -267,4 +321,73 @@ Shown below are the results for each method -- skipping the most basic cases. Cl
 
 The Hierarchical approach is quite good, the only thing left to do is to have a way to pin down rooms as following a template (typical rooms) -- can also be mirrored. This way, we force the layout inside these rooms to be all the same; this also reduces the search space since we have fewer loose parameters. This property can be read from the BIM or IDF file or we can have an interactive way of setting this up quickly.
 
-The examples in here are toy examples. I didn't include the diversity factors or any complex sizing or pressure loss calculations. That would come next.
+The examples in here are toy examples. I didn't include the diversity factors or any complex sizing or pressure loss calculations. That would come next. Sizing would feed back into routing by weighing each segment by its flow. Drains would add a monotonicity constraint since waste water flows due to gravity, so this piping can only slope downwards. Recirculated hot water turns the tree into a loop. And ducts would need a correction to obstacles to inflate them to match the duct size, and so on and so forth.
+
+## Further reading
+
+### The two papers this work leans on
+
+- Müller-Hannemann, M. (2015). Generalized Hanan grids for geometric Steiner trees in uniform orientation metrics. In A. S. Schulz et al. (Eds.), *Gems of Combinatorial Optimization and Graph Algorithms* (pp. 37–47). Springer. https://doi.org/10.1007/978-3-319-24971-1_4
+  A short survey of why many geometric network problems reduce to a Steiner tree on a finite grid. Its theorems are why a coarse grid of terminal and obstacle-face coordinates is enough, with no voxels.
+- Li, L., & Young, E. F. Y. (2008). Obstacle-avoiding rectilinear Steiner tree construction. *Proc. IEEE/ACM International Conference on Computer-Aided Design (ICCAD)*.
+  A maze router on the Hanan grid that keeps every tied shortest path and only picks among them at the end (MST + pruning), then removes U-shaped detours. It addresses the "first connection decides everything" problem that greedy growth has.
+
+### Hanan grids: why a coarse grid is enough
+
+- Hanan, M. (1966). On Steiner's problem with rectilinear distance. *SIAM J. Appl. Math.* 14, 255–265.
+  The original result: some shortest rectilinear Steiner tree has all its branch points on the grid through the terminals.
+- Snyder, T. L. (1992). On the exact location of Steiner points in general dimension. *SIAM J. Comput.* 21(1), 163–180.
+  Extends Hanan's result to *d* dimensions, which covers 3-D piping.
+- Du, D.-Z., & Hwang, F. (1992). Reducing the Steiner problem in a normed space. *SIAM J. Comput.* 21(6), 1001–1007.
+  A much shorter proof of the *d*-dimensional result.
+- Zachariasen, M. (2001). A catalog of Hanan grid problems. *Networks* 38, 76–83.
+  Variants where a Hanan-type grid still applies: weighted regions, group Steiner trees, Manhattan networks, facility location.
+
+### Complexity: why heuristics
+
+- Garey, M., & Johnson, D. (1977). The rectilinear Steiner tree problem is NP-complete. *SIAM J. Appl. Math.* 32, 826–834.
+- Karp, R. M. (1972). Reducibility among combinatorial problems. In R. E. Miller & J. W. Thatcher (Eds.), *Complexity of Computer Computations* (pp. 85–103). Plenum Press.
+- Bern, M. W., & Plassmann, P. E. (1989). The Steiner problem with edge lengths 1 and 2. *Inf. Process. Lett.* 32(4), 171–176.
+- Borradaile, G., Klein, P. N., & Mathieu, C. (2009). An O(n log n) approximation scheme for Steiner tree in planar graphs. *ACM Trans. Algorithms* 5(3).
+- Müller-Hannemann, M., & Schulze, A. (2007). Hardness and approximation of octilinear Steiner trees. *Int. J. Comput. Geom. Appl.* 17(3), 231–260.
+- Brazil, M., & Zachariasen, M. (2014). The uniform orientation Steiner tree problem is NP-hard. *Int. J. Comput. Geom. Appl.* 24(2), 87–106.
+
+### Obstacles, hard and soft
+
+- Müller-Hannemann, M., & Peyer, S. (2003). Approximation of rectilinear Steiner trees with length restrictions on obstacles. In *Algorithms and Data Structures (WADS 2003)*, LNCS 2748, 207–218. Springer.
+- Müller-Hannemann, M., & Schulze, A. (2006). Approximation of octilinear Steiner trees constrained by hard and soft obstacles. In *Algorithm Theory (SWAT 2006)*, LNCS 4059, 242–254. Springer.
+  These two show that *soft* obstacles (ones you may cross at a cost) break the Hanan-grid guarantee. That matters for ducts and clearance zones.
+
+### Books and history
+
+- Hwang, F. K., Richards, D. S., & Winter, P. (1992). *The Steiner Tree Problem.* Annals of Discrete Mathematics 53. North-Holland.
+- Prömel, H., & Steger, A. (2002). *The Steiner Tree Problem: A Tour through Graphs, Algorithms, and Complexity.* Vieweg.
+- Lengauer, T. (1990). *Combinatorial Algorithms for Integrated Circuit Layout.* Wiley.
+- Brazil, M., Graham, R. L., Thomas, D. A., & Zachariasen, M. (2014). On the history of the Euclidean Steiner tree problem. *Arch. Hist. Exact Sci.* 68, 327–354.
+
+### Beyond right angles (only if 45° runs are ever allowed)
+
+- Brazil, M., Thomas, D. A., & Winter, P. (2000). Minimum networks in uniform orientation metrics. *SIAM J. Comput.* 30(5), 1579–1593.
+- Lee, D. T., & Shen, C. F. (1996). The Steiner minimal tree problem in the λ-geometry plane. In *Algorithms and Computation (ISAAC 1996)*, LNCS 1178, 247–255. Springer.
+- Lin, G. H., & Xue, G. (2000). Reducing the Steiner problem in four uniform orientations. *Networks* 35(4), 287–301.
+- Yan, G. Y., Albrecht, A. A., Young, G. H. F., & Wong, C. K. (1997). The Steiner tree problem in orientation metrics. *J. Comput. Syst. Sci.* 55, 529–546.
+
+### Obstacle-avoiding routing in chip design
+
+Chip designers solve the same problem for wires: right-angle routing around blockages.
+
+- Clarkson, K. L., Kapoor, S., & Vaidya, P. M. (1987). Rectilinear shortest paths through polygonal obstacles in O(n log² n). *Proc. ACM Symposium on Computational Geometry*, 251–257.
+- Wu, Y. F., Widmayer, P., Schlag, M. D. F., & Wong, C. K. (1987). Rectilinear shortest paths and minimum spanning trees in the presence of rectilinear obstacles. *IEEE Trans. Computer-Aided Design* 36(3), 321–331.
+- Ganley, J., & Cohoon, J. P. (1994). Routing a multi-terminal critical net: Steiner tree construction in the presence of obstacles. *Proc. International Symposium on Circuits and Systems*, 113–116.
+- Zheng, S. Q., Lim, J. S., & Iyengar, S. S. (1996). Finding obstacle-avoiding shortest paths using implicit connection graphs. *IEEE Trans. Computer-Aided Design* 15(1), 103–110.
+- Yang, Y., Zhu, Q., Jing, T., Hong, X., & Wang, Y. (2003). Rectilinear Steiner minimal tree among obstacles. *Proc. IEEE ASICON*, 348–351.
+- Wu, H., Feng, Z., Jing, T., Hong, X., Yang, Y., Yu, G., Hu, X., & Yan, G. (2004). FORst: A 3-step heuristic for obstacle-avoiding rectilinear Steiner minimal tree construction. *Journal of Information and Computational Science*, 107–116.
+- Zhou, H. (2004). Efficient Steiner tree construction based on spanning graphs. *IEEE Trans. Computer-Aided Design* 23(5), 704–710.
+- Wu, H., Jing, T., Hong, X., Feng, Z., Hu, X., & Yan, G. (2005). An-OARSMan: Obstacle-avoiding routing tree construction with good length performance. *Proc. ASP-DAC*, 7–12.
+- Shen, Z., Chu, C., & Li, Y. (2005). Efficient rectilinear Steiner tree construction with rectilinear blockages. *Proc. ICCD*, 38–44.
+- Shi, Y., Jing, T., He, L., Feng, Z., & Hong, X. (2006). CDCTree: Novel obstacle-avoiding routing tree construction based on current driven circuit model. *Proc. ASP-DAC*.
+- Feng, Z., Hu, Y., Jing, T., Hong, X., Hu, X., & Yan, G. (2006). An O(n log n) algorithm for obstacle-avoiding routing tree construction in the λ-geometry plane. *Proc. ISPD*, 48–55.
+- Wu, P. C., Gao, J. R., & Wang, T. C. (2007). A fast and stable algorithm for obstacle-avoiding rectilinear Steiner minimal tree construction. *Proc. ASP-DAC*, 262–267.
+- Hentschke, R., Narasimham, J., Johann, M., & Reis, R. (2007). Maze routing Steiner trees with effective critical sink optimization. *Proc. ISPD*.
+- Lin, C. W., Chen, S. Y., Li, C. F., Chang, Y. W., & Yang, C. L. (2007). Efficient obstacle-avoiding rectilinear Steiner tree construction. *Proc. ISPD*.
+  The previous best result that Li & Young (2008) compare against. Its "U-shape" refinement is close to the corridor merge idea.
