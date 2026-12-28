@@ -158,6 +158,10 @@ main.content { flex: 1 1 auto; min-width: 0; }
 /* scrollspy: section currently being read (see assets/js/toc-active.js) */
 .post-gutter-right nav a.active { font-weight: 700; font-style: italic; }
 .post-gutter-right nav a.active:hover { background: var(--code-kw); color: var(--bg); }
+/* A wide block is passing behind the TOC: fade it and let clicks reach the
+   block (rotating a plot, say). Toggled by assets/js/toc-dim.js. */
+.post-gutter-right { transition: opacity 0.2s ease; }
+.post-gutter-right.is-dimmed { opacity: 0.12; pointer-events: none; }
 
 .post-body { grid-column: 2; min-width: 0; overflow: visible; }
 .post-body > :first-child { margin-top: 0; }
@@ -222,6 +226,14 @@ h4 { font-size: 1em; margin-top: 1.5em; }
 
 p, ul, ol, dl, blockquote, table { max-width: var(--measure); word-wrap: break-word; }
 
+/* Wide blocks span the prose column plus the TOC column to its right. `100%`
+   resolves against each block's own parent, so a wide block inside a callout
+   still ends at the TOC's right edge. The TOC fades while one passes behind
+   it (assets/js/toc-dim.js). Used by plots, many-column tables and images in
+   callouts; below 900px the TOC is gone and wide means the column itself. */
+.post-body { --wide: calc(100% + var(--gap) + var(--gutter)); }
+.callout p > img { max-width: var(--wide); }
+
 figure { margin: 2rem 0; max-width: var(--measure); }
 /* Tall (portrait) images: cap the height so a screenshot can't run off the
    screen. `width: auto` keeps the aspect ratio as the height is reduced;
@@ -231,6 +243,11 @@ figure img { max-height: 600px; width: auto; }
 /* Click-to-zoom (see assets/js/lightbox.js). The cursor is the only hint
    that the inline image is clickable; JS adds the overlay on demand. */
 .post-body figure img { cursor: zoom-in; }
+
+/* {{< plot >}}: a standalone interactive page in an iframe. Height is set
+   inline by the shortcode; the page inside paints its own white background. */
+figure.plot { width: var(--wide); max-width: none; }
+figure.plot iframe { display: block; width: 100%; border: 1px solid var(--rule-soft); }
 
 .lightbox {
   position: fixed;
@@ -335,6 +352,13 @@ th:last-child, td:last-child { padding-right: 0; }
 thead th { border-bottom: 1px solid var(--ink); text-transform: uppercase; letter-spacing: 0.05em; font-size: var(--fs-small); font-weight: 600; }
 tbody tr { border-bottom: 1px solid var(--rule-soft); }
 tbody tr:last-child { border-bottom: 1px solid var(--ink); }
+/* Many-column tables (8+, e.g. per-method results): compact cells on the wide
+   block, so they fit beside the plots instead of running past the TOC. */
+.post-body table:has(thead th:nth-child(8)) { width: var(--wide); max-width: none; }
+.post-body table:has(thead th:nth-child(8)) :is(th, td) { padding: 0.4rem 0.5rem; }
+.post-body table:has(thead th:nth-child(8)) :is(th, td):first-child { padding-left: 0; }
+.post-body table:has(thead th:nth-child(8)) :is(th, td):last-child { padding-right: 0; }
+.post-body table:has(thead th:nth-child(8)) td { font-size: var(--fs-small); }
 .table-caption { color: var(--ink-muted); font-size: var(--fs-small); margin-top: 0.5rem; max-width: var(--measure); font-style: italic; }
 
 .post-body li:has(> input[type="checkbox"]) { list-style: none; margin-left: -1.2rem; margin-bottom: 0.3rem; }
@@ -434,6 +458,7 @@ footer.site-footer nav a:hover { background: var(--code-kw); color: var(--bg); }
 @media (max-width: 900px) {
   .post-grid { grid-template-columns: 1fr; }
   .post-gutter-right { display: none; }
+  .post-body { --wide: 100%; }
 
   /* The left gutter holds author/date/tags, not just sidenote overflow —
      keep it, but stack it above the prose as a normal block instead of a
