@@ -302,6 +302,32 @@ blockquote {
   color: var(--ink-light);
 }
 
+/* Obsidian callouts (`> [!note]- Title`), rendered by
+   layouts/_default/_markup/render-blockquote.html. A fold sign (- or +)
+   gives a <details>; no sign gives a static <div>. */
+.callout {
+  max-width: var(--measure);
+  border-left: 2px solid var(--rule);
+  padding-left: 1rem;
+  margin: 1.5rem 0;
+}
+.callout > summary,
+.callout > .callout-title {
+  font-weight: 600;
+  margin: 0;
+}
+.callout > summary { cursor: pointer; list-style: none; }
+.callout > summary::-webkit-details-marker { display: none; }
+.callout > summary::before {
+  content: "+";
+  display: inline-block;
+  width: 1.2em;
+  color: var(--code-kw);
+}
+.callout[open] > summary::before { content: "\2212"; }
+.callout[open] > summary { margin-bottom: 0.75rem; }
+.callout > :last-child { margin-bottom: 0; }
+
 table { border-collapse: collapse; width: 100%; }
 th, td { border: none; padding: 0.5rem 1rem; text-align: left; }
 th:first-child, td:first-child { padding-left: 0; }
